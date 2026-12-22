@@ -2,7 +2,8 @@
 // carries the concept so they always agree:
 //   hero progress  → fog uProgress, hero line width (112% → 125%)
 //   current band   → rail marker, phone band label
-//   floor          → rail and phone readout: 21F up top, counting down to G at the Ground band
+//   floor          → rail and phone readout: 21F up top, counting down to G between the bands
+//                    marked data-lift="start" and "end" (the footer when a page has no end)
 //   band under the header → header tone (light/dark), so nav ink, Book style and focus follow
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -17,8 +18,8 @@ export function startAltitude() {
     const bandLabel = document.querySelector<HTMLElement>('[data-band-label]');
     const floorLabels = [...document.querySelectorAll<HTMLElement>('[data-floor]')];
     const topFloor = parseInt(floorLabels[0]?.textContent || '0', 10);
-    const descent = document.getElementById('on-site');
-    const landing = document.getElementById('ground');
+    const descent = document.querySelector<HTMLElement>('[data-lift="start"]');
+    const landing = document.querySelector<HTMLElement>('[data-lift="end"]') ?? document.getElementById('footer');
     const rail = document.querySelector<HTMLElement>('.rail');
     const shaft = document.querySelector<HTMLElement>('[data-rail-shaft]');
     const sizeShaft = () => shaft?.style.setProperty('--rail-h', `${shaft.clientHeight}px`);
@@ -84,8 +85,7 @@ export function startAltitude() {
         railLinks.forEach((id, a) => (id === current ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
         if (bandLabel) bandLabel.textContent = mid.dataset.band || '';
       }
-      // The lift ride: 21F until "On site" arrives, then down a floor at a time to G at "Ground".
-      // Pages without a Ground band (the suite itself) stay on 21F.
+      // The lift ride: 21F until the start band arrives, then down a floor at a time to G.
       if (descent && landing && topFloor) {
         const line = vh * 0.35;
         const from = descent.getBoundingClientRect().top;

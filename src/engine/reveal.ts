@@ -21,10 +21,11 @@ export function initReveals(root: ParentNode = document) {
     const delay = parseFloat(el.dataset.delay || '0');
     const lines = el.dataset.reveal === 'lines';
     const targets = lines ? [...el.children] : [el];
+    const soft = blur && !el.querySelector('img'); // blurring large photos drops frames
     gsap.set(el, { visibility: 'visible' });
-    const from: gsap.TweenVars = { y: lines ? '0.35em' : 16, autoAlpha: 0, ...(blur ? { filter: 'blur(6px)' } : {}) };
+    const from: gsap.TweenVars = { y: lines ? '0.35em' : 16, autoAlpha: 0, ...(soft ? { filter: 'blur(6px)' } : {}) };
     const tween = gsap.fromTo(targets, from, {
-      y: 0, autoAlpha: 1, ...(blur ? { filter: 'blur(0px)' } : {}),
+      y: 0, autoAlpha: 1, ...(soft ? { filter: 'blur(0px)' } : {}),
       duration: lines ? 1.1 : 1.2, stagger: lines ? 0.07 : 0, ease: ease.rise, delay,
       clearProps: 'filter',
       paused: isIntro,

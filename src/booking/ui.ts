@@ -223,12 +223,12 @@ async function applyPromo() {
     const res = await fetch(PROMO_VALIDATE_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: state.promoCode }) });
     if (!res.ok) throw new Error(`promo endpoint returned ${res.status}`);
     const result = await res.json();
-    if (!result.valid) { state.promoApplied = null; showError('bk-promo-error', "That code isn't valid or has expired."); }
+    if (!result.valid) { state.promoApplied = null; showError('bk-promo-error', "That code isn’t valid or has expired."); }
     else state.promoApplied = { code: result.code, percent: result.percent };
   } catch {
     // Network or Worker failure: say so rather than calling a good code invalid.
     state.promoApplied = null;
-    showError('bk-promo-error', "Couldn't check that code right now. Please try again.");
+    showError('bk-promo-error', "Couldn’t check that code right now. Please try again.");
   } finally {
     btn.disabled = false;
     btn.textContent = label;

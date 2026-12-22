@@ -43,9 +43,14 @@ def save(name, img):
     print(name, img.shape[1], 'x', img.shape[0])
 
 
-# Bedroom: geometry is already straight. White reference: the brick wall away from the spots.
+# The room (suite page): geometry is already straight. White reference: the brick wall away from
+# the spots. Cropped above the towels, which had a tissue pack beside them.
 bedroom = balance(load('featured-package-view.jpg'), (380, 560, 440, 680), 0.6)
-save('bedroom.jpg', look(bedroom))
+save('bedroom.jpg', look(bedroom)[72:906])
+
+# The bed, straight on (home page). White reference: the brick wall right of the painting.
+bed = balance(load('room-title.jpg'), (700, 420, 800, 640), 0.6)
+save('bed.jpg', look(bed)[40:1165])
 
 # Living area: the warm one. White reference: the table top. The wall corner and the door
 # edge both lean, so warp until they are vertical, then trim the empty edges.
@@ -56,14 +61,11 @@ dst = np.float32([[473, 0], [870, 0], [870, h], [473, h]])
 living = cv2.warpPerspective(living, cv2.getPerspectiveTransform(src, dst), (w, h), flags=cv2.INTER_CUBIC)
 save('living.jpg', look(np.clip(living[:, 24:848], 0, 1), sat=0.84))
 
-# TV: square the screen up and keep the app rows only, so the advert above and the loose
-# cables below are simply out of frame.
-tv = load('entertainment-tv-ps4.jpg')
-tw, th, mx, my = 960, 540, 40, 300
-src = np.float32([[222, 295], [848, 168], [820, 722], [228, 635]])
-dst = np.float32([[mx, my], [mx + tw, my], [mx + tw, my + th], [mx, my + th]])
-tv = cv2.warpPerspective(tv, cv2.getPerspectiveTransform(src, dst), (tw + 2 * mx, th + 2 * my), flags=cv2.INTER_CUBIC)
-save('tv.jpg', look(np.clip(tv[562:844, 0:800], 0, 1), sat=0.88))
-
 # Balcony: already cool. Same grade, lighter hand.
 save('balcony.jpg', look(load('city-views.jpeg'), sat=0.92, cool=0.01))
+
+# Map: one OpenStreetMap view (data (c) OpenStreetMap contributors, credited on the page), toned
+# to the dark band it sits on. The pin is drawn in HTML at the exact centre.
+grey = cv2.cvtColor(cv2.imread(str(SRC / 'map-osm.png')), cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
+grey = np.clip((grey - 0.45) / 0.55, 0, 1)[..., None]
+save('map.jpg', np.array([0.36, 0.30, 0.27], np.float32) * (1 - grey) + np.array([0.93, 0.92, 0.90], np.float32) * grey)

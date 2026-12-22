@@ -17,8 +17,6 @@ export const site = {
   facebookLabel: 'facebook.com/homeoffrance',
   directions:
     'https://www.google.com/maps/search/?api=1&query=Home+of+France+Staycation+-+SMDC+Wind+Residences%2C+Tagaytay+City%2C+Cavite%2C+Philippines',
-  mapEmbed:
-    'https://www.openstreetmap.org/export/embed.html?bbox=120.93785%2C14.09521%2C120.94785%2C14.10521&layer=mapnik&marker=14.10021%2C120.94285',
   prices: { weekday: 2200, weekend: 2500, deposit: 1000, extraGuest: 200, towels: 50, parking: 500 },
   guests: { base: 2, max: 4 },
   checkIn: '2:00 PM',
@@ -34,14 +32,16 @@ export const homeBands = [
   { id: 'on-site', label: 'On site' },
   { id: 'ground', label: 'Ground' },
   { id: 'guests', label: 'Guests' },
+  { id: 'footer', label: 'Come up' },
 ];
 
 export const suiteBands = [
   { id: 'top', label: 'The suite' },
-  { id: 'rooms', label: 'Rooms' },
+  { id: 'rooms', label: 'Photos' },
   { id: 'included', label: 'Included' },
   { id: 'rules', label: 'House rules' },
   { id: 'prices', label: 'Prices' },
+  { id: 'footer', label: 'Come up' },
 ];
 
 export const facts = [
@@ -51,22 +51,35 @@ export const facts = [
   { term: 'Stay', detail: '22 hours, out by noon' },
 ];
 
+/** Grouped by where the lift stops: the suite, then everything under it. */
 export const onSite = [
-  { name: 'Indoor and outdoor pools', detail: 'Swim rain or shine.', where: 'Residence' },
-  { name: 'Billiards and badminton', detail: 'Cue up a game, or grab a racket.', where: 'Residence' },
-  { name: 'Tennis and basketball', detail: 'Courts a short walk away.', where: 'Residence' },
-  { name: 'Wi-Fi', detail: 'Fast enough to work or stream.', where: 'Suite' },
-  { name: 'Netflix and PS4', detail: 'Every streaming app is signed in. Controllers are on the shelf.', where: 'Suite' },
-  { name: 'Kitchenette', detail: 'Light cooking in your own space.', where: 'Suite' },
-  { name: '24/7 security', detail: 'Gated grounds, guarded round the clock.', where: 'Residence' },
-  { name: 'Basement parking', detail: '₱500 a night when you book it. Hourly parking near the clubhouse.', where: 'Add-on' },
+  {
+    level: '21F',
+    where: 'In the suite',
+    items: [
+      { name: 'Wi-Fi', detail: 'Fast enough to work or stream.' },
+      { name: 'Netflix and PS4', detail: 'Every streaming app is signed in. The controllers are on the stand under the TV.' },
+      { name: 'Kitchenette', detail: 'Light cooking in your own space.' },
+    ],
+  },
+  {
+    level: 'Below',
+    where: 'In the residence',
+    items: [
+      { name: 'Indoor and outdoor pools', detail: 'Swim rain or shine.' },
+      { name: 'Billiards and badminton', detail: 'Cue up a game, or grab a racket.' },
+      { name: 'Tennis and basketball', detail: 'Courts a short walk away.' },
+      { name: '24/7 security', detail: 'Gated grounds, guarded round the clock.' },
+      { name: 'Basement parking', detail: '₱500 a night when you book it. Hourly parking near the clubhouse.' },
+    ],
+  },
 ];
 
 export const nearby = [
   { name: 'Robinsons Supermarket', detail: 'Groceries and dining', minutes: 2 },
   { name: 'Sky Ranch', detail: 'Rides and the Ferris wheel', minutes: 3 },
   { name: 'Starbucks Hiraya', detail: 'The big Tagaytay branch', minutes: 4 },
-  { name: "Gerry's Grill", detail: 'Filipino grill favourites', minutes: 5 },
+  { name: 'Gerry’s Grill', detail: 'Filipino grill favourites', minutes: 5 },
   { name: 'Bag of Beans', detail: 'Garden café', minutes: 6 },
 ];
 
@@ -101,8 +114,6 @@ export const included = [
 ];
 
 export const rules = [
-  'Check-in from 2:00 PM, check-out by 12:00 PM',
-  'Standard stay is 22 hours',
   'Light cooking only',
   'No smoking or vaping inside the suite',
   'Up to 4 guests',
