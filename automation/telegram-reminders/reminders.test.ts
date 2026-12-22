@@ -59,6 +59,8 @@ beforeEach(() => {
     callTelegram: (method: string, payload: any) => { telegram(); sent.push({ method, ...payload }); },
   });
   vm.runInContext(source, app);
+  // The hand-confirmed stays are real dates; only their own tests should see them.
+  vm.runInContext("if (typeof REMINDER_CONFIRMED !== 'undefined') REMINDER_CONFIRMED.length = 0", app);
 });
 
 describe('timing', () => {
@@ -224,6 +226,63 @@ describe('uncertain entries', () => {
   });
 });
 
+describe('a stay that ends while another entry covers the night', () => {
+  const both = [block('2026-12-10', '2026-12-12', BOOKING), block('2026-12-10', '2026-12-13')];
+
+  it('warns the evening before and that morning about a possible arrival', () => {
+    expect(tickWith('2026-12-11 19:00', ...both)).toContain('TOMORROW: POSSIBLE ARRIVAL');
+    const morning = tickWith('2026-12-12 07:00', ...both);
+    expect(morning).toContain('TODAY: DEPARTURE AND POSSIBLE ARRIVAL');
+    expect(morning).toContain('POSSIBLE SAME-DAY TURNOVER');
+    expect(morning).toContain('someone may arrive, the same guest may be staying on, or the dates may be closed');
+  });
+});
+
+describe('stays confirmed by hand', () => {
+  const calendar = history.at(-1)!.blocks;
+  const on = (manila: string) => tickWith(manila, ...calendar);
+  beforeEach(() => { vm.runInContext(source.match(/const REMINDER_CONFIRMED = (\[[\s\S]*?\n\]);/)![1]
+    + '.forEach(function (b) { REMINDER_CONFIRMED.push(b); })', app); });
+
+  it('holds dates and a source only', () => {
+    const list = JSON.parse(vm.runInContext('JSON.stringify(REMINDER_CONFIRMED)', app));
+    expect(list).toEqual([block('2026-12-25', '2026-12-26', BOOKING), block('2026-12-31', '2027-01-02', BOOKING)]);
+  });
+
+  it('25 to 26 Dec: names Booking.com, and leaves open who the shared entry is for', () => {
+    const arrival = on('2026-12-24 19:00');
+    expect(arrival).toContain('Booking.com + shared calendar');
+    expect(arrival).toContain('It may be this guest or a double booking');
+    expect(arrival).toContain('was active on Booking.com when checked on Tue 22 Dec');
+    const review = on('2026-12-26 13:00');
+    expect(review).toContain('review on Booking.com');
+    expect(review).not.toContain(GOOGLE);
+  });
+
+  it('31 Dec to 2 Jan: reports the 2 Jan checkout and a possible arrival', () => {
+    expect(on('2026-12-30 19:00')).toContain('Thu 31 Dec to Sat 2 Jan (2 nights)');
+    expect(on('2027-01-01 19:00')).toContain('TOMORROW: POSSIBLE ARRIVAL');
+    const morning = on('2027-01-02 07:00');
+    expect(morning).toContain('TODAY: DEPARTURE AND POSSIBLE ARRIVAL');
+    const review = on('2027-01-02 13:00');
+    expect(review).toContain('review on Booking.com');
+    expect(review).not.toContain(GOOGLE);
+  });
+
+  it('3 Jan: does not claim to know how the last guest booked', () => {
+    const review = on('2027-01-03 13:00');
+    expect(review).toContain('Use only the one that matches');
+  });
+
+  it('appears in the preview, and once only if the feed lists the stay again', () => {
+    at('2026-12-22 12:00'); serve(calendar); app.previewReminders();
+    expect(logs.join('\n')).toContain('Booking.com + shared calendar');
+    const text = tickWith('2026-12-25 07:00', ...calendar, block('2026-12-25', '2026-12-26', BOOKING));
+    expect(text.match(/Fri 25 Dec to Sat 26 Dec/g)).toHaveLength(1);
+    expect(text).not.toContain('when checked on');
+  });
+});
+
 describe('review reminder', () => {
   const copy = (text: string) => [...text.matchAll(/<pre>([\s\S]*?)<\/pre>/g)].map((m) => m[1]);
 
@@ -284,6 +343,25 @@ describe('stays that leave the feed', () => {
     expect(review).toContain('It may be cancelled, moved, or still active. Check Booking.com.');
     expect(review).not.toContain('was cancelled or moved');
     expect(review).toContain('review on Booking.com'); expect(review).toContain(GOOGLE);
+  });
+
+  it('reports a possible checkout when the dropped stay ends inside a longer shared entry', () => {
+    const longer = block('2026-12-10', '2026-12-13');
+    tickWith('2026-12-08 12:00', stay); tickWith('2026-12-08 12:30');
+    const morning = tickWith('2026-12-11 07:00', longer);
+    expect(morning).toContain('TODAY: POSSIBLE DEPARTURE');
+    expect(morning).toContain('Thu 10 Dec to Fri 11 Dec (1 night)');
+    expect(morning).toContain('until Tue 8 Dec. It may be cancelled, moved, or still active. Check Booking.com.');
+    const review = tickWith('2026-12-11 13:00', longer);
+    expect(review).toContain('review on Booking.com');
+    expect(review).not.toContain(GOOGLE);
+    expect(review).toContain('may have ended');
+  });
+
+  it('stays silent about a dropped stay with no shared entry on its nights', () => {
+    tickWith('2026-12-08 12:00', stay); tickWith('2026-12-08 12:30');
+    tickWith('2026-12-11 07:00', block('2026-12-14', '2026-12-16')); tickWith('2026-12-11 13:00', block('2026-12-14', '2026-12-16'));
+    expect(sent).toHaveLength(0);
   });
 
   it('ignores the withdrawal when the booking returns, or a new channel booking takes the dates', () => {

@@ -26,6 +26,15 @@ const REMINDER_LONG_NIGHTS = 7;     // this long may be dates the owner closed
 const REMINDER_KEEP_DAYS = 7;       // how long a finished channel stay is remembered
 const REMINDER_AHEAD_DAYS = 90;     // leaves out the closed dates channels list a year ahead
 
+// Stays that Booking.com's feed dropped although its reservations page showed them as
+// active on REMINDER_CONFIRMED_ON. Dates and source only: this file is public. Delete
+// entries once they are over, and at once if the booking is cancelled.
+const REMINDER_CONFIRMED_ON = '2026-12-22';
+const REMINDER_CONFIRMED = [
+  { start: '2026-12-25', end: '2026-12-26', source: 'Booking.com' },
+  { start: '2026-12-31', end: '2027-01-02', source: 'Booking.com' }
+];
+
 // ===== Scheduled check =====
 
 function checkReminders() {
@@ -73,12 +82,20 @@ function reminderFetch(now) {
     throw new Error('The calendar file is not in the expected format.');
   }
   const isDate = /^\d{4}-\d\d-\d\d$/;
+  const blocks = data.blocks.filter(function (b) {
+    return b && b.source && isDate.test(b.start) && isDate.test(b.end) && b.end >= b.start;
+  });
+  const missing = REMINDER_CONFIRMED.filter(function (b) { return !reminderFind(blocks, b); });
   return {
     lastSynced: data.lastSynced,
-    blocks: data.blocks.filter(function (b) {
-      return b && b.source && isDate.test(b.start) && isDate.test(b.end) && b.end >= b.start;
-    })
+    blocks: blocks.concat(missing.map(function (b) {
+      return { start: b.start, end: b.end, source: b.source, confirmed: true };
+    }))
   };
+}
+
+function reminderFind(list, b) {
+  return list.filter(function (x) { return x.start === b.start && x.end === b.end && x.source === b.source; })[0];
 }
 
 // Booking.com drops a stay from its feed during or just after arrival day, long before
@@ -92,23 +109,20 @@ function reminderRemember(blocks, today) {
   const oldest = reminderAddDays(today, -REMINDER_KEEP_DAYS);
   const furthest = reminderAddDays(today, REMINDER_AHEAD_DAYS);
   const kept = JSON.parse(before).filter(function (b) { return b.end >= oldest; });
-  function find(list, b) {
-    return list.filter(function (x) { return x.start === b.start && x.end === b.end && x.source === b.source; })[0];
-  }
   blocks.forEach(function (b) {
     const relevant = b.end > b.start && b.end >= today && b.start <= furthest;
-    if (relevant && b.source !== REMINDER_SHARED && !find(kept, b)) {
+    if (relevant && b.source !== REMINDER_SHARED && !reminderFind(kept, b)) {
       kept.push({ start: b.start, end: b.end, source: b.source });
     }
   });
   kept.forEach(function (b) {
-    if (find(blocks, b)) delete b.withdrawn;
+    if (reminderFind(blocks, b)) delete b.withdrawn;
     else if (b.start > today && !b.withdrawn) b.withdrawn = today;
   });
   const after = JSON.stringify(kept);
   if (after !== before) props.setProperty('HOF_REMINDER_STAYS', after);
 
-  return blocks.concat(kept.filter(function (b) { return !find(blocks, b); }).map(function (b) {
+  return blocks.concat(kept.filter(function (b) { return !reminderFind(blocks, b); }).map(function (b) {
     return { start: b.start, end: b.end, source: b.source, gone: !b.withdrawn, withdrawn: b.withdrawn };
   }));
 }
@@ -151,21 +165,27 @@ function reminderSend(slot, today, text) {
 function reminderEvening(feed, today, now) {
   const day = reminderAddDays(today, 1);
   const d = reminderDay(feed.blocks, day);
-  if (!d.arriving.length && !d.unclear.length) return null;
-  const lines = [d.arriving.length ? "🌙 <b>TOMORROW'S ARRIVAL</b>" : '🌙 <b>TOMORROW: UNCLEAR ENTRY</b>', reminderDate(day)];
-  if (d.arriving.length && d.leaving.length) lines.push('', reminderTurnover(d));
+  if (!d.arriving.length && !d.mayArrive && !d.unclear.length) return null;
+  const title = d.arriving.length ? "TOMORROW'S ARRIVAL" : d.mayArrive ? 'TOMORROW: POSSIBLE ARRIVAL' : 'TOMORROW: UNCLEAR ENTRY';
+  const lines = ['🌙 <b>' + title + '</b>', reminderDate(day)];
+  if (d.mayArrive || (d.arriving.length && d.ending.length)) lines.push('', reminderTurnover(d));
+  if (d.mayArrive) {
+    lines.push('', '📤 <b>Checkout tomorrow by 12 noon</b>');
+    reminderPush(lines, d.leaving.map(reminderStay), reminderLeavingNotes(d));
+  }
   return lines.concat(reminderArrival(d), reminderUnclear(d), reminderFooter(feed, now)).join('\n');
 }
 
 function reminderMorning(feed, today, now) {
   const d = reminderDay(feed.blocks, today);
   const what = [];
-  if (d.leaving.length) what.push('DEPARTURE');
+  if (d.leaving.length) what.push(d.ending.length ? 'DEPARTURE' : 'POSSIBLE DEPARTURE');
   if (d.arriving.length) what.push('ARRIVAL');
+  if (d.mayArrive) what.push('POSSIBLE ARRIVAL');
   if (!what.length && d.unclear.length) what.push('UNCLEAR ENTRY');
   if (!what.length) return null;
   const lines = ['☀️ <b>TODAY: ' + what.join(' AND ') + '</b>', reminderDate(today)];
-  if (what.length === 2) lines.push('', reminderTurnover(d));
+  if (d.mayArrive || (d.arriving.length && d.ending.length)) lines.push('', reminderTurnover(d));
   if (d.leaving.length) {
     lines.push('', '📤 <b>Checkout by 12 noon</b>');
     reminderPush(lines, d.leaving.map(reminderStay), reminderLeavingNotes(d));
@@ -176,7 +196,8 @@ function reminderMorning(feed, today, now) {
 function reminderReview(feed, today, now) {
   const d = reminderDay(feed.blocks, today);
   if (!d.leaving.length) return null;
-  const lines = ['⭐ <b>REVIEW REMINDER</b>', reminderDate(today), '', 'Checkout was 12 noon for:'];
+  const lines = ['⭐ <b>REVIEW REMINDER</b>', reminderDate(today), '',
+    d.ending.length ? 'Checkout was 12 noon for:' : 'This stay may have ended at 12 noon:'];
   const notes = reminderLeavingNotes(d);
   if (d.arriving.length && reminderMayStayOn(d)) {
     notes.push('Another entry starts today. If the same guest is staying on, wait until they leave.');
@@ -235,6 +256,10 @@ function reminderUnclear(d) {
 }
 
 function reminderTurnover(d) {
+  if (d.mayArrive) {
+    return '🔁 <b>POSSIBLE SAME-DAY TURNOVER</b>\nA stay ends, but another entry covers that night. It is not known why: ' +
+      'someone may arrive, the same guest may be staying on, or the dates may be closed. Please check, and be ready to clean from 12 noon.';
+  }
   return reminderMayStayOn(d)
     ? '🔁 <b>POSSIBLE SAME-DAY TURNOVER</b>\nOne entry ends and another starts. Clean between 12 noon and 2 PM, unless the same guest is staying on.'
     : '🔁 <b>SAME-DAY TURNOVER</b>\nClean between 12 noon checkout and 2 PM check-in.';
@@ -265,7 +290,7 @@ function reminderSource(s) {
 
 function reminderLeavingNotes(d) {
   const notes = reminderStayNotes(d.leaving, d.leavingOverlaps, d.leavingWithdrawn);
-  if (d.leavingOverlaps.some(function (s) { return s.end > d.date; })) {
+  if (d.runsPast && !d.mayArrive) {
     notes.push('Another entry runs past today, so the guest may not be leaving yet.');
   }
   return notes;
@@ -281,6 +306,13 @@ function reminderStayNotes(stays, overlaps, withdrawn) {
   if (stays.some(function (s) { return reminderNights(s) >= REMINDER_LONG_NIGHTS; })) {
     notes.push('This is a long entry, so it may be dates you closed.');
   }
+  stays.concat(overlaps).filter(function (s) { return s.confirmed; }).forEach(function (s) {
+    notes.push('The ' + reminderDate(s.start) + ' to ' + reminderDate(s.end) + ' stay was active on Booking.com when checked on ' +
+      reminderDate(REMINDER_CONFIRMED_ON) + ', but its feed does not list it. Check it is still active.');
+    if (s.sources.length > 1) {
+      notes.push('The shared calendar has an entry on the same nights. It may be this guest or a double booking.');
+    }
+  });
   const gone = [];
   stays.concat(overlaps).forEach(function (s) {
     s.gone.forEach(function (source) { if (gone.indexOf(source) === -1) gone.push(source); });
@@ -307,7 +339,7 @@ function reminderPush(lines, stays, notes) {
 function reminderDay(blocks, date) {
   const stays = reminderMerge(blocks.filter(function (b) { return b.end > b.start && !b.withdrawn; }));
   const arriving = stays.filter(function (s) { return s.start === date; });
-  const leaving = stays.filter(function (s) { return s.end === date; });
+  const ending = stays.filter(function (s) { return s.end === date; });
   function touches(group, s) {
     return group.some(function (g) { return s.start < g.end && s.end > g.start; });
   }
@@ -319,15 +351,29 @@ function reminderDay(blocks, date) {
     if (!group.every(reminderSharedOnly)) return [];
     return blocks.filter(function (b) { return b.withdrawn && touches(group, b); });
   }
+  // A stay that left its channel's feed may still be active. If a longer shared calendar
+  // entry covers it, its checkout would otherwise go unnoticed.
+  const dropped = blocks.filter(function (b) {
+    return b.withdrawn && b.end === date && stays.some(function (s) {
+      return reminderSharedOnly(s) && s.start < b.end && s.end > date;
+    });
+  });
+  const replaced = withdrawnFrom(ending);
+  const leaving = ending.concat(reminderMerge(dropped));
+  const leavingOverlaps = overlapping(leaving);
+  const runsPast = leavingOverlaps.some(function (s) { return s.end > date; });
   const occupied = stays.some(function (s) { return s.start <= date && s.end > date; });
   return {
     date: date,
     arriving: arriving,
-    leaving: leaving,
+    ending: ending,   // stays the calendar still shows
+    leaving: leaving, // those, plus dropped ones that may still be active
+    runsPast: runsPast,
+    mayArrive: ending.length > 0 && !arriving.length && runsPast,
     arrivingOverlaps: overlapping(arriving),
-    leavingOverlaps: overlapping(leaving),
+    leavingOverlaps: leavingOverlaps,
     arrivingWithdrawn: withdrawnFrom(arriving),
-    leavingWithdrawn: withdrawnFrom(leaving),
+    leavingWithdrawn: replaced.concat(dropped.filter(function (b) { return replaced.indexOf(b) === -1; })),
     chainEnd: reminderChainEnd(stays, arriving),
     // Beside a real stay, a zero-night entry is almost always a note about that stay.
     unclear: occupied ? [] : reminderMerge(blocks.filter(function (b) { return b.start === date && b.end === date; }))
@@ -341,6 +387,7 @@ function reminderMerge(blocks) {
     const stay = byDates[key] = byDates[key] || { start: b.start, end: b.end, sources: [], gone: [] };
     if (stay.sources.indexOf(b.source) === -1) stay.sources.push(b.source);
     if (b.gone) stay.gone.push(b.source);
+    if (b.confirmed) stay.confirmed = true;
   });
   return Object.keys(byDates).sort().map(function (k) { return byDates[k]; });
 }

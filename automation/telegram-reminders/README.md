@@ -41,6 +41,12 @@ To stop the reminders, run `uninstallReminders`. The email alerts keep running.
 - **Bookings that leave a channel before arrival day** may be cancelled, moved, or still active: Booking.com can
   stop listing dates that also reach it from the shared calendar. Nothing is sent for them on their own, but
   if a shared calendar entry covers the same nights, the message says so and offers both review texts.
+  When such a stay ends inside a longer shared calendar entry, its checkout is reported as possible.
+- **Stays confirmed by hand.** `REMINDER_CONFIRMED` in `Reminders.gs` lists stays that were active on Booking.com
+  although its feed dropped them. Dates and source only, never names: this repository is public. If one is
+  cancelled, delete it there and paste the file again.
+- **A checkout while another entry covers the night** is sent as a possible turnover, because the calendar cannot
+  say whether someone arrives, stays on, or the dates are closed.
 - **One unit, one arrival.** Entries with the same dates are merged. Entries that overlap but disagree are
   shown with a "may be a double booking" warning.
 - **`Facebook Messenger` is the shared Google Calendar.** It can be a guest or closed dates, so back-to-back
