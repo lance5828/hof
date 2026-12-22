@@ -24,6 +24,7 @@ const REMINDER_OLD_HOURS = 6;       // warn when the calendar is at least this o
 const REMINDER_USELESS_HOURS = 24;  // too old to prove that nothing is happening
 const REMINDER_LONG_NIGHTS = 7;     // this long may be dates the owner closed
 const REMINDER_KEEP_DAYS = 7;       // how long a finished channel stay is remembered
+const REMINDER_AHEAD_DAYS = 90;     // leaves out the closed dates channels list a year ahead
 
 // ===== Scheduled check =====
 
@@ -45,14 +46,17 @@ function checkReminders() {
     }
 
     const slot = REMINDER_SLOTS.filter(function (s) { return hour >= s.from && hour < s.until; })[0];
-    if (!slot || reminderSent()[slot.name] === today) return;
+    if (!slot || reminderMarks('HOF_REMINDER_SENT')[slot.name] === today) return;
 
     let text = feed && slot.build(feed, today, now);
-    if (!text && hour === slot.until - 1) {
+    if (!text) {
       if (feed && reminderAge(feed, now) >= REMINDER_USELESS_HOURS) {
         problem = 'It was last updated ' + reminderStamp(Date.parse(feed.lastSynced)) + '.';
       }
-      if (problem) text = reminderCannotCheck(slot, problem);
+      if (!problem) reminderMark('HOF_REMINDER_QUIET', slot, today);
+      else if (hour === slot.until - 1 && reminderMarks('HOF_REMINDER_QUIET')[slot.name] !== today) {
+        text = reminderCannotCheck(slot, problem);
+      }
     }
     if (text) reminderSend(slot, today, text);
   } finally {
@@ -78,54 +82,62 @@ function reminderFetch(now) {
 }
 
 // Booking.com drops a stay from its feed during or just after arrival day, long before
-// checkout. So channel stays seen on or after their arrival day are remembered. One that
-// disappears before arrival day was cancelled, and is never stored.
+// checkout, so channel stays are remembered. One that disappears earlier was cancelled or
+// moved: it is kept only as `withdrawn`, to explain a shared calendar entry on those dates.
 function reminderRemember(blocks, today) {
   const props = PropertiesService.getScriptProperties();
   const before = props.getProperty('HOF_REMINDER_STAYS') || '[]';
   const oldest = reminderAddDays(today, -REMINDER_KEEP_DAYS);
+  const furthest = reminderAddDays(today, REMINDER_AHEAD_DAYS);
   const kept = JSON.parse(before).filter(function (b) { return b.end >= oldest; });
-  function listed(list, b) {
-    return list.some(function (x) { return x.start === b.start && x.end === b.end && x.source === b.source; });
+  function find(list, b) {
+    return list.filter(function (x) { return x.start === b.start && x.end === b.end && x.source === b.source; })[0];
   }
   blocks.forEach(function (b) {
-    const started = b.start <= today && b.end >= today && b.end > b.start;
-    if (started && b.source !== REMINDER_SHARED && !listed(kept, b)) {
+    const relevant = b.end > b.start && b.end >= today && b.start <= furthest;
+    if (relevant && b.source !== REMINDER_SHARED && !find(kept, b)) {
       kept.push({ start: b.start, end: b.end, source: b.source });
     }
+  });
+  kept.forEach(function (b) {
+    if (find(blocks, b)) delete b.withdrawn;
+    else if (b.start > today && !b.withdrawn) b.withdrawn = today;
   });
   const after = JSON.stringify(kept);
   if (after !== before) props.setProperty('HOF_REMINDER_STAYS', after);
 
-  const gone = kept.filter(function (b) { return !listed(blocks, b); });
-  return blocks.concat(gone.map(function (b) {
-    return { start: b.start, end: b.end, source: b.source, gone: true };
+  return blocks.concat(kept.filter(function (b) { return !find(blocks, b); }).map(function (b) {
+    return { start: b.start, end: b.end, source: b.source, gone: !b.withdrawn, withdrawn: b.withdrawn };
   }));
 }
 
-function reminderSent() {
-  return JSON.parse(PropertiesService.getScriptProperties().getProperty('HOF_REMINDER_SENT') || '{}');
+// Per slot, the last date something happened: { morning: '2026-12-22', ... }
+function reminderMarks(property) {
+  return JSON.parse(PropertiesService.getScriptProperties().getProperty(property) || '{}');
+}
+
+function reminderMark(property, slot, date) {
+  const marks = reminderMarks(property);
+  if (marks[slot.name] === date) return;
+  marks[slot.name] = date;
+  PropertiesService.getScriptProperties().setProperty(property, JSON.stringify(marks));
 }
 
 // Marked as sent first, so a crash or timeout can never cause a duplicate. The mark is
 // removed only when Telegram definitely refused the message, so the next check retries.
 function reminderSend(slot, today, text) {
-  const props = PropertiesService.getScriptProperties();
-  const before = reminderSent();
-  const after = reminderSent();
-  after[slot.name] = today;
   const payload = {
     chat_id: requiredProperty('TELEGRAM_CHAT_ID'),
     text: text,
     parse_mode: 'HTML',
     link_preview_options: { is_disabled: true }
   };
-  props.setProperty('HOF_REMINDER_SENT', JSON.stringify(after));
+  reminderMark('HOF_REMINDER_SENT', slot, today);
   try {
     callTelegram('sendMessage', payload);
   } catch (e) {
     if (/^(Telegram error|Missing Script Property)/.test(e.message)) {
-      props.setProperty('HOF_REMINDER_SENT', JSON.stringify(before));
+      reminderMark('HOF_REMINDER_SENT', slot, '');
     }
     throw e;
   }
@@ -205,7 +217,7 @@ function reminderCannotCheck(slot, problem) {
 function reminderArrival(d) {
   if (!d.arriving.length) return [];
   const lines = ['', '📥 <b>Check-in from 2 PM</b> (self check-in after 6 PM)'];
-  const notes = reminderStayNotes(d.arriving, d.arrivingOverlaps);
+  const notes = reminderStayNotes(d.arriving, d.arrivingOverlaps, d.arrivingWithdrawn);
   if (d.chainEnd) {
     notes.push('More back-to-back entries until ' + reminderDate(d.chainEnd) + '. This may be one longer stay or several guests.');
   }
@@ -250,14 +262,14 @@ function reminderSource(s) {
 }
 
 function reminderLeavingNotes(d) {
-  const notes = reminderStayNotes(d.leaving, d.leavingOverlaps);
+  const notes = reminderStayNotes(d.leaving, d.leavingOverlaps, d.leavingWithdrawn);
   if (d.leavingOverlaps.some(function (s) { return s.end > d.date; })) {
     notes.push('Another entry runs past today, so the guest may not be leaving yet.');
   }
   return notes;
 }
 
-function reminderStayNotes(stays, overlaps) {
+function reminderStayNotes(stays, overlaps, withdrawn) {
   const notes = [];
   if (stays.length > 1 || overlaps.length) {
     notes.push('Entries overlap' + (overlaps.length ? ' (also ' + overlaps.map(function (s) {
@@ -274,6 +286,10 @@ function reminderStayNotes(stays, overlaps) {
   gone.forEach(function (source) {
     notes.push('This stay is no longer in the ' + reminderEscape(source) + ' feed. That is normal after arrival day, but check it was not cancelled.');
   });
+  withdrawn.forEach(function (b) {
+    notes.push(reminderEscape(b.source) + ' listed ' + reminderDate(b.start) + ' to ' + reminderDate(b.end) + ' until ' +
+      reminderDate(b.withdrawn) + '. That booking was cancelled or moved, so check how this guest booked.');
+  });
   return notes;
 }
 
@@ -287,13 +303,19 @@ function reminderPush(lines, stays, notes) {
 // There is one unit, so everything starting on a date is treated as one arrival, and
 // everything ending on it as one departure, however many entries describe it.
 function reminderDay(blocks, date) {
-  const stays = reminderMerge(blocks.filter(function (b) { return b.end > b.start; }));
+  const stays = reminderMerge(blocks.filter(function (b) { return b.end > b.start && !b.withdrawn; }));
   const arriving = stays.filter(function (s) { return s.start === date; });
   const leaving = stays.filter(function (s) { return s.end === date; });
+  function touches(group, s) {
+    return group.some(function (g) { return s.start < g.end && s.end > g.start; });
+  }
   function overlapping(group) {
-    return stays.filter(function (s) {
-      return group.indexOf(s) === -1 && group.some(function (g) { return s.start < g.end && s.end > g.start; });
-    });
+    return stays.filter(function (s) { return group.indexOf(s) === -1 && touches(group, s); });
+  }
+  // Only a shared calendar entry can be a channel booking under another name.
+  function withdrawnFrom(group) {
+    if (!group.every(reminderSharedOnly)) return [];
+    return blocks.filter(function (b) { return b.withdrawn && touches(group, b); });
   }
   const occupied = stays.some(function (s) { return s.start <= date && s.end > date; });
   return {
@@ -302,6 +324,8 @@ function reminderDay(blocks, date) {
     leaving: leaving,
     arrivingOverlaps: overlapping(arriving),
     leavingOverlaps: overlapping(leaving),
+    arrivingWithdrawn: withdrawnFrom(arriving),
+    leavingWithdrawn: withdrawnFrom(leaving),
     chainEnd: reminderChainEnd(stays, arriving),
     // Beside a real stay, a zero-night entry is almost always a note about that stay.
     unclear: occupied ? [] : reminderMerge(blocks.filter(function (b) { return b.start === date && b.end === date; }))
@@ -346,6 +370,7 @@ function reminderReviewSources(d) {
     if (channels.length) channels.forEach(add);
     else if (d.leaving.indexOf(s) !== -1) add(REMINDER_SHARED);
   });
+  d.leavingWithdrawn.forEach(function (b) { add(b.source); });
   return found.sort();
 }
 
@@ -377,7 +402,7 @@ function reminderDate(date) {
 function reminderStamp(ms) {
   const t = reminderManila(ms);
   const hour = Number(t.slice(11, 13));
-  return reminderDate(t.slice(0, 10)) + ', ' + (hour % 12 || 12) + t.slice(13, 16) + (hour < 12 ? ' AM' : ' PM');
+  return reminderDate(t.slice(0, 10)) + ', ' + (hour % 12 || 12) + t.slice(13, 16) + (hour < 12 ? ' AM' : ' PM') + ' PHT';
 }
 
 function reminderEscape(s) {

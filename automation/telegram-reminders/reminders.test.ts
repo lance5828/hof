@@ -139,6 +139,14 @@ describe('unreliable data', () => {
     expect(sent[0].text).toContain('COULD NOT CHECK');
   });
 
+  it('stays quiet about a late failure once the slot had one good check', () => {
+    tickWith('2026-12-10 07:00');
+    feed = failures[0][1]; tick('2026-12-10 11:00'); tick('2026-12-10 11:30');
+    expect(sent).toHaveLength(0);
+    tick('2026-12-11 11:00'); // a new day needs its own good check
+    expect(sent).toHaveLength(1);
+  });
+
   it('does not treat day-old data as proof of an empty day', () => {
     at('2026-12-10 07:00'); serve([], '2026-12-08T20:00:00.000Z');
     runBetween('2026-12-10 07:00', '2026-12-10 12:30');
@@ -149,7 +157,7 @@ describe('unreliable data', () => {
   it('shows the calendar age, and warns once it is 6 hours old', () => {
     at('2026-12-10 07:00');
     serve([block('2026-12-10', '2026-12-11')], '2026-12-09T22:00:00.000Z'); app.checkReminders();
-    expect(sent[0].text).toContain('Calendar updated Thu 10 Dec, 6:00 AM');
+    expect(sent[0].text).toContain('Calendar updated Thu 10 Dec, 6:00 AM PHT');
     expect(sent[0].text).not.toContain('hours old');
     at('2026-12-11 07:00');
     serve([block('2026-12-10', '2026-12-11')], '2026-12-10T14:00:00.000Z'); app.checkReminders();
@@ -255,8 +263,8 @@ describe('review reminder', () => {
 describe('stays that leave the feed', () => {
   const stay = block('2026-12-10', '2026-12-11', BOOKING);
 
-  it('forgets a booking cancelled before arrival day', () => {
-    tickWith('2026-12-09 23:30', stay); tickWith('2026-12-10 00:00');
+  it('stays silent about a booking cancelled before arrival day', () => {
+    tickWith('2026-12-09 18:00', stay); tickWith('2026-12-09 18:30');
     tickWith('2026-12-10 07:00'); tickWith('2026-12-11 13:00');
     expect(sent).toHaveLength(0);
   });
@@ -266,6 +274,27 @@ describe('stays that leave the feed', () => {
     const text = tickWith('2026-12-11 13:00');
     expect(text).toContain('review on Booking.com');
     expect(text).toContain('no longer in the Booking.com feed');
+  });
+
+  it('says when a shared entry replaced a channel booking before arrival', () => {
+    tickWith('2026-12-08 12:00', stay); tickWith('2026-12-08 12:30');
+    const replacement = block('2026-12-10', '2026-12-12');
+    expect(tickWith('2026-12-10 07:00', replacement)).toContain('Booking.com listed Thu 10 Dec to Fri 11 Dec until Tue 8 Dec');
+    const review = tickWith('2026-12-12 13:00', replacement);
+    expect(review).toContain('review on Booking.com'); expect(review).toContain(GOOGLE);
+  });
+
+  it('ignores the withdrawal when the booking returns, or a new channel booking takes the dates', () => {
+    tickWith('2026-12-08 12:00', stay); tickWith('2026-12-08 12:30'); tickWith('2026-12-08 13:00', stay);
+    expect(tickWith('2026-12-10 07:00', stay)).not.toContain('until Tue 8 Dec');
+    props = { ...props, HOF_REMINDER_STAYS: '[]' };
+    tickWith('2026-12-08 12:00', stay); tickWith('2026-12-08 12:30');
+    expect(tickWith('2026-12-11 07:00', block('2026-12-10', '2026-12-11', AIRBNB))).not.toContain('Booking.com listed');
+  });
+
+  it('never remembers the Airbnb block a year ahead', () => {
+    tickWith('2026-12-22 12:00', block('2027-12-22', '2027-12-23', AIRBNB));
+    expect(props.HOF_REMINDER_STAYS ?? '[]').toBe('[]');
   });
 
   it('clears old memories', () => {
@@ -293,6 +322,13 @@ describe('real history', () => {
     const review = sent.at(-1).text;
     expect(review).toContain('Booking.com + shared calendar');
     expect(review).toContain('review on Booking.com');
+  });
+
+  it('25 to 26 Dec: remembers that Booking.com held these dates until 18 Dec', () => {
+    runBetween('2026-12-17 06:00', '2026-12-26 17:30');
+    const review = sent.at(-1).text;
+    expect(review).toContain('Booking.com listed Fri 25 Dec to Sat 26 Dec until Fri 18 Dec');
+    expect(review).toContain('review on Booking.com'); expect(review).toContain(GOOGLE);
   });
 
   it('22 to 24 Dec: back-to-back one-night entries are never called certain turnovers', () => {
