@@ -281,6 +281,8 @@ describe('stays that leave the feed', () => {
     const replacement = block('2026-12-10', '2026-12-12');
     expect(tickWith('2026-12-10 07:00', replacement)).toContain('Booking.com listed Thu 10 Dec to Fri 11 Dec until Tue 8 Dec');
     const review = tickWith('2026-12-12 13:00', replacement);
+    expect(review).toContain('It may be cancelled, moved, or still active. Check Booking.com.');
+    expect(review).not.toContain('was cancelled or moved');
     expect(review).toContain('review on Booking.com'); expect(review).toContain(GOOGLE);
   });
 

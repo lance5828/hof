@@ -38,7 +38,8 @@ To stop the reminders, run `uninstallReminders`. The email alerts keep running.
 
 - **Channel stays are remembered.** Booking.com drops a stay from its feed during or just after arrival day,
   so at checkout the file no longer shows it. The script remembers it and says it has left the feed.
-- **Bookings that leave a channel before arrival day** were cancelled or moved. Nothing is sent for them, but
+- **Bookings that leave a channel before arrival day** may be cancelled, moved, or still active: Booking.com can
+  stop listing dates that also reach it from the shared calendar. Nothing is sent for them on their own, but
   if a shared calendar entry covers the same nights, the message says so and offers both review texts.
 - **One unit, one arrival.** Entries with the same dates are merged. Entries that overlap but disagree are
   shown with a "may be a double booking" warning.

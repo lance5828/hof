@@ -82,8 +82,10 @@ function reminderFetch(now) {
 }
 
 // Booking.com drops a stay from its feed during or just after arrival day, long before
-// checkout, so channel stays are remembered. One that disappears earlier was cancelled or
-// moved: it is kept only as `withdrawn`, to explain a shared calendar entry on those dates.
+// checkout, so channel stays are remembered. One that disappears earlier may be
+// cancelled, moved, or still active (Booking.com can stop listing dates that also reach it
+// from the shared calendar). It is kept only as `withdrawn`, to explain a shared calendar
+// entry on those dates.
 function reminderRemember(blocks, today) {
   const props = PropertiesService.getScriptProperties();
   const before = props.getProperty('HOF_REMINDER_STAYS') || '[]';
@@ -288,7 +290,7 @@ function reminderStayNotes(stays, overlaps, withdrawn) {
   });
   withdrawn.forEach(function (b) {
     notes.push(reminderEscape(b.source) + ' listed ' + reminderDate(b.start) + ' to ' + reminderDate(b.end) + ' until ' +
-      reminderDate(b.withdrawn) + '. That booking was cancelled or moved, so check how this guest booked.');
+      reminderDate(b.withdrawn) + '. It may be cancelled, moved, or still active. Check ' + reminderEscape(b.source) + '.');
   });
   return notes;
 }
