@@ -1,0 +1,160 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { site, homeBands } from '../data/site';
+import BookingModal from '../components/BookingModal.astro';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/booking.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  bands?: { id: string; label: string }[];
+  page?: 'home' | 'suite' | '404';
+}
+const { title, description = site.description, image = '/og.png', bands = homeBands, page = 'home' } = Astro.props;
+const fullTitle = title ? `${title} | ${site.name}, Tagaytay` : `${site.name} | Studio staycation in Tagaytay, 21st floor`;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url).href;
+const ogImage = new URL(image, Astro.site ?? site.url).href;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'LodgingBusiness',
+  name: site.name,
+  description: site.description,
+  url: site.url,
+  image: ogImage,
+  priceRange: `₱${site.prices.weekday.toLocaleString('en-PH')} to ₱${site.prices.weekend.toLocaleString('en-PH')} per night`,
+  checkinTime: '14:00',
+  checkoutTime: '12:00',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: site.building,
+    addressLocality: site.city,
+    addressRegion: site.province,
+    addressCountry: site.country,
+  },
+  geo: { '@type': 'GeoCoordinates', latitude: site.geo.lat, longitude: site.geo.lng },
+  sameAs: ['https://www.facebook.com/homeoffrance'],
+};
+---
+<!doctype html>
+<html lang="en" transition:animate="none">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#e9edef" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <link rel="preload" href="/fonts/archivo-100_900-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <slot name="head" />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
+    </script>
+    <!-- Google Analytics 4 and Meta Pixel. The stubs queue every call at once; the two
+         libraries download after the page has loaded so they never compete with the hero. -->
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-8457QG87C4');
+      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[]}(window,document);
+      fbq('init', '2104675780928340');
+      fbq('track', 'PageView');
+      (function () {
+        var load = function () {
+          ['https://www.googletagmanager.com/gtag/js?id=G-8457QG87C4', 'https://connect.facebook.net/en_US/fbevents.js'].forEach(function (src) {
+            var t = document.createElement('script'); t.async = true; t.src = src; document.head.appendChild(t);
+          });
+        };
+        // Only the live site reports to GA4 and the Pixel; local and preview builds stay out of the numbers.
+        if (!/(^|\.)hofstaycation\.com$/.test(location.hostname)) return;
+        var later = function () { (window.requestIdleCallback || setTimeout)(load, { timeout: 2500 }); };
+        if (document.readyState === 'complete') later(); else addEventListener('load', later, { once: true });
+      })();
+      // Page views after client-side navigation (the first one is sent above).
+      var hofFirstLoad = true;
+      document.addEventListener('astro:page-load', function () {
+        if (hofFirstLoad) { hofFirstLoad = false; return; }
+        if (window.gtag) gtag('event', 'page_view', { page_path: location.pathname, page_title: document.title });
+        if (window.fbq) fbq('track', 'PageView');
+      });
+    </script>
+    <ClientRouter fallback="swap" />
+  </head>
+  <body>
+    <noscript><img height="1" width="1" alt="" style="display:none" src="https://www.facebook.com/tr?id=2104675780928340&ev=PageView&noscript=1" /></noscript>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div id="curtain" transition:persist="curtain" aria-hidden="true"><div class="curtain__panel"><span class="curtain__label" data-curtain-label></span></div></div>
+
+    <header class="site-header" data-tone="light">
+      <a class="wordmark" href="/" aria-label={`${site.name}, home`}>{site.name}</a>
+      <div class="header__right">
+        <span class="header__band t-small" data-band-label aria-hidden="true">{bands[0]?.label}</span>
+        {page !== 'suite' && <a class="header__link draw" href="/suite/">The suite</a>}
+        {page === 'suite' && <a class="header__link draw" href="/">Home</a>}
+        <button type="button" class="menu-btn draw" data-menu-open aria-expanded="false" aria-controls="menu">Menu</button>
+        <button type="button" class="btn btn--sm" data-book>Book</button>
+      </div>
+    </header>
+
+    {page !== '404' && (
+      <nav class="rail" aria-label="Sections" data-tone="light">
+        <span class="rail__floor" aria-hidden="true">{site.floor}F</span>
+        <ol class="rail__list" data-rail-shaft>
+          <li class="rail__car" aria-hidden="true"></li>
+          {bands.map((b) => (
+            <li class="rail__item">
+              <a class="rail__link" href={`#${b.id}`}>
+                <span class="rail__tick" aria-hidden="true"></span>
+                <span class="rail__label">{b.label}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )}
+
+    <div class="menu" id="menu" hidden role="dialog" aria-modal="true" aria-label="Menu">
+      <div class="menu__top">
+        <a class="wordmark" href="/">{site.name}</a>
+        <button type="button" class="menu-btn draw" style="display:inline-flex" data-menu-close>Close</button>
+      </div>
+      <ul class="menu__list">
+        {homeBands.map((b) => <li><a class="draw" href={`${page === 'home' ? '' : '/'}#${b.id}`}>{b.label}</a></li>)}
+        <li><a class="draw" href="/suite/">Photos and house rules</a></li>
+      </ul>
+      <div class="menu__foot">
+        <a class="text-link" href={site.facebook} target="_blank" rel="noopener">Facebook</a>
+        <button type="button" class="btn" data-book>Book your stay</button>
+      </div>
+    </div>
+
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+
+    <slot name="footer" />
+    <BookingModal />
+
+    <script>
+      import { start } from '../engine/astro';
+      import { setupMotion } from '../motion/setup';
+      start(setupMotion);
+    </script>
+  </body>
+</html>

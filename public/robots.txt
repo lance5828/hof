@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hofstaycation.com/sitemap-index.xml

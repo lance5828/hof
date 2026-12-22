@@ -1,0 +1,165 @@
+---
+import { Image } from 'astro:assets';
+import gcash from '../assets/gcash.jpg';
+import { site } from '../data/site';
+---
+<div class="bk" id="booking" role="dialog" aria-modal="true" aria-labelledby="bk-title" hidden data-lenis-prevent>
+  <div class="bk__backdrop" data-bk-close></div>
+  <div class="bk__panel" tabindex="-1">
+    <div class="bk__head">
+      <div class="bk__headrow">
+        <p class="bk__step t-small" id="bk-step" aria-live="polite">Step 1 of 3 · Details</p>
+        <button type="button" class="bk__close" data-bk-close aria-label="Close booking">×</button>
+      </div>
+      <div class="bk__track"><div class="bk__fill" id="bk-fill" style="scale: 0.3333 1"></div></div>
+    </div>
+
+    <!-- Step 1: details -->
+    <form class="bk__pane" id="bk-1" novalidate>
+      <h2 class="bk__title" id="bk-title">Your stay</h2>
+      <div class="bk__grid2">
+        <div class="bk__field">
+          <label class="bk__label" for="bk-checkin">Check in</label>
+          <input class="bk__input" type="text" id="bk-checkin" placeholder="Select date" readonly autocomplete="off" />
+        </div>
+        <div class="bk__field">
+          <label class="bk__label" for="bk-checkout">Check out</label>
+          <input class="bk__input" type="text" id="bk-checkout" placeholder="Select date" readonly autocomplete="off" />
+        </div>
+      </div>
+      <p class="bk__hint">Struck-out dates are already booked on Airbnb, Booking.com, Agoda or directly with us.</p>
+
+      <div class="bk__field">
+        <span class="bk__label" id="bk-guests-label">Guests <span>· ₱{site.prices.extraGuest} per extra guest, per night</span></span>
+        <div class="bk__stepper" role="group" aria-labelledby="bk-guests-label">
+          <button type="button" id="bk-minus" aria-label="One guest fewer">−</button>
+          <output id="bk-guests" aria-live="polite">1</output>
+          <button type="button" id="bk-plus" aria-label="One more guest">+</button>
+          <span class="bk__hint" style="margin:0">max {site.guests.max}</span>
+        </div>
+      </div>
+
+      <div class="bk__field">
+        <label class="bk__label" for="bk-name">Full name</label>
+        <input class="bk__input" type="text" id="bk-name" autocomplete="name" placeholder="Juan dela Cruz" />
+      </div>
+      <div class="bk__grid2" style="margin-top:14px">
+        <div class="bk__field">
+          <label class="bk__label" for="bk-email">Email</label>
+          <input class="bk__input" type="email" id="bk-email" autocomplete="email" placeholder="you@email.com" />
+        </div>
+        <div class="bk__field">
+          <label class="bk__label" for="bk-phone">Mobile</label>
+          <input class="bk__input" type="tel" id="bk-phone" autocomplete="tel" placeholder="0917 000 0000" />
+        </div>
+      </div>
+
+      <fieldset class="bk__field" style="border:0;padding:0;margin-top:20px">
+        <legend class="bk__label">Add-ons <span>· optional</span></legend>
+        <div class="bk__addons">
+          <label class="bk__addon"><span>Towels<small>₱{site.prices.towels} flat</small></span><input type="checkbox" id="bk-towels" /></label>
+          <label class="bk__addon"><span>Basement parking<small id="bk-parking-hint">₱{site.prices.parking} / night</small></span><input type="checkbox" id="bk-parking" /></label>
+          <p>Or skip the reservation and use the hourly lot by the clubhouse. <a class="text-link" href="/suite/#prices">Rates</a></p>
+        </div>
+      </fieldset>
+
+      <div class="bk__field" style="margin-top:20px">
+        <label class="bk__label" for="bk-promo">Promo code <span>· optional</span></label>
+        <div class="bk__promo">
+          <input class="bk__input" type="text" id="bk-promo" placeholder="Enter code" autocomplete="off" />
+          <button type="button" class="btn btn--sm" id="bk-promo-apply">Apply</button>
+        </div>
+        <p class="bk__error" id="bk-promo-error" role="alert" hidden></p>
+        <p class="bk__ok" id="bk-promo-ok" hidden></p>
+      </div>
+
+      <div class="bk__prices" id="bk-prices-1" aria-live="polite">
+        <p class="bk__empty">Select your dates to see the total.</p>
+      </div>
+
+      <p class="bk__error" id="bk-error-1" role="alert" hidden></p>
+      <div class="bk__foot">
+        <div class="bk__total"><small>Deposit due now</small><strong id="bk-deposit-1">Pick dates</strong></div>
+        <button type="submit" class="btn">Continue</button>
+      </div>
+    </form>
+
+    <!-- Step 2: payment -->
+    <div class="bk__pane" id="bk-2" hidden>
+      <h2 class="bk__title">Payment</h2>
+      <p class="bk__lede">Deposit due now <strong id="bk-deposit-2" style="color:var(--maroon)"></strong>. The remaining <strong id="bk-balance-2"></strong> is due at check-in.</p>
+      <div class="bk__prices" id="bk-prices-2" style="margin:0 0 20px"></div>
+      <div class="bk__tabs" role="tablist" aria-label="Payment method">
+        <button type="button" class="bk__tab" role="tab" id="bk-tab-gcash" aria-selected="true" aria-controls="bk-gcash">GCash</button>
+        <button type="button" class="bk__tab" role="tab" id="bk-tab-card" aria-selected="false" aria-controls="bk-card">Credit / debit card</button>
+      </div>
+      <div id="bk-gcash" role="tabpanel" aria-labelledby="bk-tab-gcash">
+        <div class="bk__gcash">
+          <Image src={gcash} alt="GCash QR code for HomeFrance" width={240} height={240} loading="lazy" />
+          <div>
+            <p class="t-small" style="color:var(--slate)">GCash · HomeFrance</p>
+            <p class="num">+61 480 747 326</p>
+            <p class="bk__hint" style="margin-top:10px">Deposit due now</p>
+            <p class="num" id="bk-deposit-3" style="color:var(--maroon)"></p>
+          </div>
+        </div>
+        <p class="bk__hint">Scan the QR in your GCash app or send to the number above, then send your proof of payment on the next step.</p>
+        <div class="bk__trust">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E1622" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="9"></circle></svg>
+          <span>Owned and managed by an Overseas Filipino based in Australia. The GCash account shows <strong>HomeFrance</strong> to confirm it's genuine. A local team handles check-in in Tagaytay. Verify us on <a class="text-link" href={site.facebook} target="_blank" rel="noopener">Facebook</a> before paying.</span>
+        </div>
+      </div>
+      <div id="bk-card" role="tabpanel" aria-labelledby="bk-tab-card" hidden>
+        <p class="bk__soon">Card payments are coming soon. Please switch to <strong>GCash</strong> to complete your booking for now.</p>
+      </div>
+      <p class="bk__error" id="bk-error-2" role="alert" hidden></p>
+      <div class="bk__foot">
+        <button type="button" class="bk__back" data-bk-back>‹ Back</button>
+        <button type="button" class="btn" id="bk-paid">I've sent it</button>
+      </div>
+    </div>
+
+    <!-- Step 3: proof -->
+    <form class="bk__pane" id="bk-3" hidden novalidate>
+      <h2 class="bk__title">Confirm your payment</h2>
+      <p class="bk__lede">Enter your GCash reference number for the deposit, then send your proof of payment screenshot to us on Facebook Messenger so we can confirm your booking.</p>
+      <div class="bk__field">
+        <label class="bk__label" for="bk-ref">GCash reference no.</label>
+        <input class="bk__input" type="text" id="bk-ref" inputmode="numeric" placeholder="e.g. 0123 4567 8901" />
+      </div>
+      <div class="bk__field" style="margin-top:14px">
+        <label class="bk__label" for="bk-fb">Your Facebook name</label>
+        <input class="bk__input" type="text" id="bk-fb" placeholder="So we can find you on Messenger" />
+      </div>
+      <a class="bk__msgr" href={site.facebook} target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"></path></svg>
+        <span class="text-link">Send your proof of payment to our Facebook page</span>
+      </a>
+      <p class="bk__error" id="bk-error-3" role="alert" hidden></p>
+      <div class="bk__foot">
+        <button type="button" class="bk__back" data-bk-back>‹ Back</button>
+        <button type="submit" class="btn" id="bk-submit">Submit booking</button>
+      </div>
+    </form>
+
+    <!-- Done -->
+    <div class="bk__pane bk__done" id="bk-done" hidden>
+      <h2 class="bk__title">Almost there</h2>
+      <p class="bk__lede">Thanks, <span id="bk-first">traveller</span>. One last step: send your proof of payment to our Facebook page and we'll confirm your reservation within a few hours.</p>
+      <div class="bk__summary">
+        <div><span>Dates</span><span id="bk-d-dates"></span></div>
+        <div><span>Guests</span><span id="bk-d-guests">1</span></div>
+        <div><span>Total</span><span id="bk-d-total"></span></div>
+        <div><span>Deposit paid</span><span id="bk-d-deposit" style="color:var(--maroon);font-weight:650"></span></div>
+        <div><span>Balance at check-in</span><span id="bk-d-balance"></span></div>
+      </div>
+      <a class="btn" href={site.facebook} target="_blank" rel="noopener">Send proof on Messenger</a>
+      <button type="button" class="bk__back" data-bk-close>Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { initBooking } from '../booking/ui';
+  initBooking();
+</script>
