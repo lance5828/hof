@@ -249,29 +249,47 @@ describe('stays confirmed by hand', () => {
     expect(list).toEqual([block('2026-12-25', '2026-12-26', BOOKING), block('2026-12-31', '2027-01-02', BOOKING)]);
   });
 
-  it('25 to 26 Dec: names Booking.com, and leaves open who the shared entry is for', () => {
+  it('25 to 26 Dec: one Booking.com stay, with no double booking warning', () => {
     const arrival = on('2026-12-24 19:00');
     expect(arrival).toContain('Booking.com + shared calendar');
-    expect(arrival).toContain('It may be this guest or a double booking');
     expect(arrival).toContain('was active on Booking.com when checked on Tue 22 Dec');
+    expect(arrival).not.toContain('double booking');
     const review = on('2026-12-26 13:00');
     expect(review).toContain('review on Booking.com');
     expect(review).not.toContain(GOOGLE);
   });
 
-  it('31 Dec to 2 Jan: reports the 2 Jan checkout and a possible arrival', () => {
-    expect(on('2026-12-30 19:00')).toContain('Thu 31 Dec to Sat 2 Jan (2 nights)');
+  it('31 Dec to 2 Jan: one Booking.com stay, although the shared entry runs to 3 Jan', () => {
+    const arrival = on('2026-12-30 19:00');
+    expect(arrival).toContain('Thu 31 Dec to Sat 2 Jan (2 nights)\nSource: Booking.com + shared calendar');
+    expect(arrival).not.toMatch(/3 Jan|double booking|overlap/);
+  });
+
+  it('2 Jan: a checkout with a possible arrival, because the next night is unexplained', () => {
     expect(on('2027-01-01 19:00')).toContain('TOMORROW: POSSIBLE ARRIVAL');
     const morning = on('2027-01-02 07:00');
     expect(morning).toContain('TODAY: DEPARTURE AND POSSIBLE ARRIVAL');
+    expect(morning).toContain('someone may arrive');
+    expect(morning).not.toContain('double booking');
     const review = on('2027-01-02 13:00');
     expect(review).toContain('review on Booking.com');
     expect(review).not.toContain(GOOGLE);
   });
 
-  it('3 Jan: does not claim to know how the last guest booked', () => {
+  it('3 Jan: says it is not known whether anyone stayed', () => {
+    const morning = on('2027-01-03 07:00');
+    expect(morning).toContain('TODAY: POSSIBLE DEPARTURE');
+    expect(morning).toContain('Sat 2 Jan to Sun 3 Jan (1 night)');
+    expect(morning).toContain('It is not known whether anyone stayed that night');
     const review = on('2027-01-03 13:00');
-    expect(review).toContain('Use only the one that matches');
+    expect(review).toContain('may have ended');
+    expect(review).not.toContain('review on Booking.com');
+  });
+
+  it('2 Jan: a real entry for that night is an ordinary arrival', () => {
+    const text = tickWith('2027-01-02 07:00', ...calendar, block('2027-01-02', '2027-01-03'));
+    expect(text).toContain('TODAY: DEPARTURE AND ARRIVAL');
+    expect(tickWith('2027-01-03 07:00', ...calendar, block('2027-01-02', '2027-01-03')).match(/Sat 2 Jan to Sun 3 Jan/g)).toHaveLength(1);
   });
 
   it('appears in the preview, and once only if the feed lists the stay again', () => {

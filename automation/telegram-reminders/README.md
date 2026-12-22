@@ -43,7 +43,8 @@ To stop the reminders, run `uninstallReminders`. The email alerts keep running.
   if a shared calendar entry covers the same nights, the message says so and offers both review texts.
   When such a stay ends inside a longer shared calendar entry, its checkout is reported as possible.
 - **Stays confirmed by hand.** `REMINDER_CONFIRMED` in `Reminders.gs` lists stays that were active on Booking.com
-  although its feed dropped them. Dates and source only, never names: this repository is public. If one is
+  although its feed dropped them, and whose shared calendar entry the owner confirmed is the same guest. If that
+  entry runs past checkout, the extra nights are reported as unexplained. Dates and source only, never names: this repository is public. If one is
   cancelled, delete it there and paste the file again.
 - **A checkout while another entry covers the night** is sent as a possible turnover, because the calendar cannot
   say whether someone arrives, stays on, or the dates are closed.

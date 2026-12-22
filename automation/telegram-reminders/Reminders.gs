@@ -27,8 +27,9 @@ const REMINDER_KEEP_DAYS = 7;       // how long a finished channel stay is remem
 const REMINDER_AHEAD_DAYS = 90;     // leaves out the closed dates channels list a year ahead
 
 // Stays that Booking.com's feed dropped although its reservations page showed them as
-// active on REMINDER_CONFIRMED_ON. Dates and source only: this file is public. Delete
-// entries once they are over, and at once if the booking is cancelled.
+// active on REMINDER_CONFIRMED_ON. The owner confirmed that the shared calendar entry
+// starting the same day is the same guest. Dates and source only: this file is public.
+// Delete entries once they are over, and at once if the booking is cancelled.
 const REMINDER_CONFIRMED_ON = '2026-12-22';
 const REMINDER_CONFIRMED = [
   { start: '2026-12-25', end: '2026-12-26', source: 'Booking.com' },
@@ -85,13 +86,21 @@ function reminderFetch(now) {
   const blocks = data.blocks.filter(function (b) {
     return b && b.source && isDate.test(b.start) && isDate.test(b.end) && b.end >= b.start;
   });
-  const missing = REMINDER_CONFIRMED.filter(function (b) { return !reminderFind(blocks, b); });
-  return {
-    lastSynced: data.lastSynced,
-    blocks: blocks.concat(missing.map(function (b) {
-      return { start: b.start, end: b.end, source: b.source, confirmed: true };
-    }))
-  };
+  return { lastSynced: data.lastSynced, blocks: reminderConfirm(blocks) };
+}
+
+// Adds the confirmed stays. Where the guest's shared calendar entry runs past checkout,
+// the extra nights become a `leftover`: blocked, but nobody has said why.
+function reminderConfirm(blocks) {
+  return REMINDER_CONFIRMED.reduce(function (result, c) {
+    const split = [];
+    result.forEach(function (b) {
+      if (b.source !== REMINDER_SHARED || b.start !== c.start || b.end <= c.end) { split.push(b); return; }
+      split.push({ start: c.start, end: c.end, source: b.source }, { start: c.end, end: b.end, source: b.source, leftover: true });
+    });
+    if (!reminderFind(split, c)) split.push({ start: c.start, end: c.end, source: c.source, confirmed: true });
+    return split;
+  }, blocks);
 }
 
 function reminderFind(list, b) {
@@ -309,10 +318,10 @@ function reminderStayNotes(stays, overlaps, withdrawn) {
   stays.concat(overlaps).filter(function (s) { return s.confirmed; }).forEach(function (s) {
     notes.push('The ' + reminderDate(s.start) + ' to ' + reminderDate(s.end) + ' stay was active on Booking.com when checked on ' +
       reminderDate(REMINDER_CONFIRMED_ON) + ', but its feed does not list it. Check it is still active.');
-    if (s.sources.length > 1) {
-      notes.push('The shared calendar has an entry on the same nights. It may be this guest or a double booking.');
-    }
   });
+  if (stays.some(function (s) { return s.leftover; })) {
+    notes.push('The shared calendar still blocks this after a Booking.com guest was due to leave. It is not known whether anyone stayed that night.');
+  }
   const gone = [];
   stays.concat(overlaps).forEach(function (s) {
     s.gone.forEach(function (source) { if (gone.indexOf(source) === -1) gone.push(source); });
@@ -337,7 +346,10 @@ function reminderPush(lines, stays, notes) {
 // There is one unit, so everything starting on a date is treated as one arrival, and
 // everything ending on it as one departure, however many entries describe it.
 function reminderDay(blocks, date) {
-  const stays = reminderMerge(blocks.filter(function (b) { return b.end > b.start && !b.withdrawn; }));
+  const stays = reminderMerge(blocks.filter(function (b) { return b.end > b.start && !b.withdrawn && !b.leftover; }));
+  const leftovers = reminderMerge(blocks.filter(function (b) { return b.leftover; })).filter(function (l) {
+    return !stays.some(function (s) { return s.start === l.start; }); // a real entry explains those nights
+  });
   const arriving = stays.filter(function (s) { return s.start === date; });
   const ending = stays.filter(function (s) { return s.end === date; });
   function touches(group, s) {
@@ -359,15 +371,16 @@ function reminderDay(blocks, date) {
     });
   });
   const replaced = withdrawnFrom(ending);
-  const leaving = ending.concat(reminderMerge(dropped));
+  const leaving = ending.concat(reminderMerge(dropped), leftovers.filter(function (l) { return l.end === date; }));
   const leavingOverlaps = overlapping(leaving);
-  const runsPast = leavingOverlaps.some(function (s) { return s.end > date; });
-  const occupied = stays.some(function (s) { return s.start <= date && s.end > date; });
+  function coversNight(s) { return s.start <= date && s.end > date; }
+  const runsPast = leavingOverlaps.concat(leftovers).some(coversNight);
+  const occupied = stays.concat(leftovers).some(coversNight);
   return {
     date: date,
     arriving: arriving,
     ending: ending,   // stays the calendar still shows
-    leaving: leaving, // those, plus dropped ones that may still be active
+    leaving: leaving, // those, plus any that may have ended without the calendar saying so
     runsPast: runsPast,
     mayArrive: ending.length > 0 && !arriving.length && runsPast,
     arrivingOverlaps: overlapping(arriving),
@@ -388,6 +401,7 @@ function reminderMerge(blocks) {
     if (stay.sources.indexOf(b.source) === -1) stay.sources.push(b.source);
     if (b.gone) stay.gone.push(b.source);
     if (b.confirmed) stay.confirmed = true;
+    if (b.leftover) stay.leftover = true;
   });
   return Object.keys(byDates).sort().map(function (k) { return byDates[k]; });
 }
