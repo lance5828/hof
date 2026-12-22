@@ -2,7 +2,7 @@
 import { Image, getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Footer from '../components/Footer.astro';
-import { site, suiteBands, included, rules, parkingNote } from '../data/site';
+import { site, suiteBands, included, rules, parkingNote, depositRules } from '../data/site';
 import bedroom from '../assets/graded/bedroom.jpg';
 import living from '../assets/graded/living.jpg';
 import balcony from '../assets/graded/balcony.jpg';
@@ -91,6 +91,7 @@ const heroPreload = await getImage({ src: balcony, widths: [640, 960, 1200], siz
       <div class="sheet__head" data-reveal>
         <h2 class="t-l" id="prices-title">Prices</h2>
         <p class="muted" style="margin-top:14px">A {peso(p.deposit)} GCash deposit holds your dates; the rest is paid at check-in.</p>
+        <p class="muted" style="margin-top:10px">{depositRules}</p>
       </div>
       <div class="sheet__body" data-reveal>
         <dl class="figures figures--rates">
