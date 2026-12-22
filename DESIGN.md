@@ -417,3 +417,11 @@ What changed, and why:
 - Blind critic scores (screenshots only): pass 1 7.05 and 7.10, pass 2 7.0, pass 3 7.1. The
   cap is the interior photography: ungraded phone shots and repeats. New photos are the next
   lever (see the shot list in section 7).
+- Jury fixes after launch (critic 7.0): the suite pair is its own box so the sticky text stops
+  before the details row; the floor readout (rail and phone header) counts 21F to G between
+  "On site" and "Ground" and stays 21F on /suite; the rail band "21F" is now "The view" so it
+  doesn't repeat the readout.
+- Room photos come from `src/assets/graded`, baked by `scripts/grade-photos.py` (white balance,
+  saturation, straightening, crop; no retouching). Each page shows the bed once.
+- The home headline's glyphs are inlined (`scripts/hero-font.py`, 2.4 KB). Re-run it if the
+  headline changes. CSS ships inside the HTML.

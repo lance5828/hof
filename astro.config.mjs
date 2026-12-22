@@ -6,5 +6,6 @@ export default defineConfig({
   site: 'https://hofstaycation.com',
   integrations: [sitemap()],
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
-  build: { inlineStylesheets: 'auto' },
+  // Styles ship inside the HTML: one fewer round trip before the headline paints on phones.
+  build: { inlineStylesheets: 'always' },
 });

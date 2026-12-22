@@ -30,7 +30,7 @@ export const site = {
 export const homeBands = [
   { id: 'top', label: 'Cloud line' },
   { id: 'suite', label: 'The suite' },
-  { id: 'view', label: '21F' },
+  { id: 'view', label: 'The view' },
   { id: 'on-site', label: 'On site' },
   { id: 'ground', label: 'Ground' },
   { id: 'guests', label: 'Guests' },

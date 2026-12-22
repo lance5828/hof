@@ -15,7 +15,7 @@ const peso = (n: number) => '₱' + n.toLocaleString('en-PH');
       <div>
         <h2 class="t-small">Where</h2>
         <p>{site.building}<br />{site.city}, {site.province}</p>
-        <a class="text-link" href={site.directions} target="_blank" rel="noopener">Get directions</a>
+        <a class="text-link" href={site.directions} target="_blank" rel="noopener">Get directions<span class="arrow" aria-hidden="true">→</span></a>
       </div>
       <div>
         <h2 class="t-small">Stay</h2>
@@ -24,11 +24,11 @@ const peso = (n: number) => '₱' + n.toLocaleString('en-PH');
       <div>
         <h2 class="t-small">House rules</h2>
         <p>{rules[2]}<br />{rules[3]}</p>
-        <a class="text-link" href="/suite/#rules">All house rules</a>
+        <a class="text-link" href="/suite/#rules">All house rules<span class="arrow" aria-hidden="true">→</span></a>
       </div>
       <div>
         <h2 class="t-small">Talk to us</h2>
-        <a class="text-link" href={site.facebook} target="_blank" rel="noopener">{site.facebookLabel}</a>
+        <a class="text-link" href={site.facebook} target="_blank" rel="noopener">{site.facebookLabel}<span class="arrow" aria-hidden="true">→</span></a>
       </div>
     </div>
     <p class="finale__small t-small">

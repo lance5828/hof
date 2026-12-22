@@ -1,7 +1,8 @@
 // The driver (DESIGN.md section 14): one variable, scroll position, feeds every visual that
 // carries the concept so they always agree:
 //   hero progress  → fog uProgress, hero line width (112% → 125%)
-//   current band   → rail marker, phone band label, document title of the rail
+//   current band   → rail marker, phone band label
+//   floor          → rail and phone readout: 21F up top, counting down to G at the Ground band
 //   band under the header → header tone (light/dark), so nav ink, Book style and focus follow
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -14,6 +15,10 @@ export function startAltitude() {
   onPage(() => {
     const header = document.querySelector<HTMLElement>('.site-header');
     const bandLabel = document.querySelector<HTMLElement>('[data-band-label]');
+    const floorLabels = [...document.querySelectorAll<HTMLElement>('[data-floor]')];
+    const topFloor = parseInt(floorLabels[0]?.textContent || '0', 10);
+    const descent = document.getElementById('on-site');
+    const landing = document.getElementById('ground');
     const rail = document.querySelector<HTMLElement>('.rail');
     const shaft = document.querySelector<HTMLElement>('[data-rail-shaft]');
     const sizeShaft = () => shaft?.style.setProperty('--rail-h', `${shaft.clientHeight}px`);
@@ -53,6 +58,7 @@ export function startAltitude() {
     // ---- state ----
     let current = '';
     let tone = '';
+    let floor = topFloor;
     const apply = () => {
       const vh = innerHeight;
       // Hero progress: 0 at the top, 1 when the sticky stage is about to release.
@@ -78,13 +84,30 @@ export function startAltitude() {
         railLinks.forEach((id, a) => (id === current ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
         if (bandLabel) bandLabel.textContent = mid.dataset.band || '';
       }
+      // The lift ride: 21F until "On site" arrives, then down a floor at a time to G at "Ground".
+      // Pages without a Ground band (the suite itself) stay on 21F.
+      if (descent && landing && topFloor) {
+        const line = vh * 0.35;
+        const from = descent.getBoundingClientRect().top;
+        const to = landing.getBoundingClientRect().top;
+        const ride = gsap.utils.clamp(0, 1, (line - from) / Math.max(1, to - from));
+        const next = Math.ceil(topFloor * (1 - ride));
+        if (next !== floor) {
+          floor = next;
+          floorLabels.forEach((el) => { el.textContent = floor > 0 ? `${floor}F` : 'G'; });
+        }
+      }
+      // A band edge just under the header: drop the hairline so the last few px of the band
+      // read as part of the header, not as a stray strip.
+      if (header && under) header.classList.toggle('at-edge', under.getBoundingClientRect().bottom - headerLine < 64);
       const t = under?.dataset.tone || 'light';
       if (t !== tone) {
         tone = t;
         header?.setAttribute('data-tone', t);
       }
-      // Over the hero photo the rail sits on a frosted strip; elsewhere it inverts against the page.
-      if (rail) rail.classList.toggle('on-hero', !!hero && hero.getBoundingClientRect().bottom > vh * 0.6);
+      // While any hero photo is behind it the rail sits on a frosted strip (same fog as the band
+      // below, so the strip has no visible end); elsewhere it inverts against the page.
+      if (rail) rail.classList.toggle('on-hero', !!hero && hero.getBoundingClientRect().bottom > headerLine);
       // The lift car rides the shaft with page progress.
       if (shaft) {
         const max = document.documentElement.scrollHeight - vh;

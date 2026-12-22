@@ -4,17 +4,20 @@ import Base from '../layouts/Base.astro';
 import Footer from '../components/Footer.astro';
 import { site, facts, onSite, nearby, reviews } from '../data/site';
 import hero from '../assets/hero-tagaytay-view.jpg';
-import bedroom from '../assets/featured-package-view.jpg';
-import bed from '../assets/room-title.jpg';
-import ps4 from '../assets/entertainment-ps4-crop.jpg';
-import living from '../assets/room-living-area.jpg';
-import balcony from '../assets/city-views.jpeg';
+import bedroom from '../assets/graded/bedroom.jpg';
+import tv from '../assets/graded/tv.jpg';
+import living from '../assets/graded/living.jpg';
+import balcony from '../assets/graded/balcony.jpg';
+import heroFont from '../assets/archivo-hero.woff2?inline';
 
 const peso = (n: number) => '₱' + n.toLocaleString('en-PH');
 const heroPreload = await getImage({ src: hero, widths: [640, 960, 1200], sizes: '100vw', format: 'webp' });
 const [lead, ...rest] = reviews;
+// The headline is the LCP element, so its few glyphs travel inside the HTML (scripts/hero-font.py).
+const heroFontCss = `@font-face{font-family:'Archivo Hero';src:url(${heroFont}) format('woff2');font-weight:800;font-stretch:112% 125%;}`;
 ---
 <Base page="home">
+  <style slot="head" is:inline set:html={heroFontCss}></style>
   <link slot="head" rel="preload" as="image" href={heroPreload.src} imagesrcset={heroPreload.srcSet.attribute} imagesizes="100vw" fetchpriority="high" />
 
   <!-- 1. Cloud line: the cloud break -->
@@ -36,7 +39,7 @@ const [lead, ...rest] = reviews;
         </p>
         <div class="hero__actions" data-reveal data-intro style="--d:0.4s">
           <button type="button" class="btn" data-book>Book your stay</button>
-          <a class="draw" href="#suite">See the suite <span class="arrow" aria-hidden="true">↓</span></a>
+          <a class="draw" href="#suite">See the suite <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
         </div>
       </div>
       <button type="button" class="hero__pause" data-fog-pause aria-pressed="false" hidden>
@@ -49,36 +52,34 @@ const [lead, ...rest] = reviews;
   <!-- 2. The suite: asymmetric pair -->
   <section class="band mood-normal" id="suite" data-band="The suite" data-tone="light" aria-labelledby="suite-title">
     <div class="grid">
-      <figure class="suite__media frame frame--hover" data-reveal>
-        <Image src={bedroom} alt="The bedroom: queen bed with leaf-print pillows and a red throw, a Santorini painting and a red LOVE sign above it, blue curtains at the window" widths={[480, 720, 900]} sizes="(max-width: 767px) 100vw, 58vw" />
-      </figure>
-      <div class="suite__text">
-        <h2 class="t-xl" id="suite-title" data-reveal="lines"><span>A studio</span> <span>for two,</span> <span>room for four.</span></h2>
-        <p data-reveal>One bright room with a queen bed, a sofa bed and a kitchenette, high above the town.</p>
-        <dl class="facts" data-reveal>
-          {facts.map((f) => (<><dt>{f.term}</dt><dd>{f.detail}</dd></>))}
-        </dl>
-        <a class="draw" href="/suite/" data-reveal>All photos and house rules <span class="arrow" aria-hidden="true">→</span></a>
+      <div class="suite__pair">
+        <figure class="suite__media frame frame--hover" data-reveal>
+          <Image src={bedroom} alt="The bedroom: queen bed with leaf-print pillows and a red throw, a Santorini painting and a red LOVE sign above it, blue curtains at the window" widths={[480, 720, 900]} sizes="(max-width: 767px) 100vw, 58vw" />
+        </figure>
+        <div class="suite__text">
+          <h2 class="t-xl" id="suite-title" data-reveal="lines"><span>A studio</span> <span>for two,</span> <span>room for four.</span></h2>
+          <p data-reveal>One bright room with a queen bed, a sofa bed and a kitchenette, high above the town.</p>
+          <dl class="facts" data-reveal>
+            {facts.map((f) => (<><dt>{f.term}</dt><dd>{f.detail}</dd></>))}
+          </dl>
+          <a class="draw" href="/suite/" data-reveal>All photos and house rules <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
       </div>
       <div class="suite__more">
         <figure class="detail detail--a" data-reveal>
-          <div class="frame frame--hover"><Image src={bed} alt="Queen bed under a Santorini painting and a red LOVE sign, with track lights on a white brick wall" widths={[480, 720]} sizes="(max-width: 767px) 100vw, 33vw" /></div>
-          <figcaption><strong class="t-m">Rest</strong><br /><span class="muted">A queen bed under the Santorini painting.</span></figcaption>
+          <div class="frame frame--hover"><Image src={living} alt="Red sofa bed with black cushions beside a mirror and framed prints" widths={[480, 720]} sizes="(max-width: 767px) 100vw, 42vw" /></div>
+          <figcaption><strong class="t-m">Gather</strong><br /><span class="muted">The sofa bed opens up for guests three and four.</span></figcaption>
         </figure>
         <figure class="detail detail--b" data-reveal>
-          <div class="frame frame--hover"><Image src={ps4} alt="Smart TV showing streaming apps, with PS4 controllers and the Wi-Fi router on the stand below" widths={[480, 720]} sizes="(max-width: 767px) 100vw, 33vw" /></div>
+          <div class="frame frame--hover"><Image src={tv} alt="The smart TV home screen on a teal brick wall, with a row of streaming apps" widths={[480, 800]} sizes="(max-width: 767px) 100vw, 50vw" /></div>
           <figcaption><strong class="t-m">Play</strong><br /><span class="muted">Netflix and the other apps are signed in. The PS4 is ready.</span></figcaption>
-        </figure>
-        <figure class="detail detail--c" data-reveal>
-          <div class="frame frame--hover"><Image src={living} alt="Red sofa bed with black cushions beside a mirror and framed prints" widths={[480, 720]} sizes="(max-width: 767px) 100vw, 33vw" /></div>
-          <figcaption><strong class="t-m">Gather</strong><br /><span class="muted">The sofa bed opens up for guests three and four.</span></figcaption>
         </figure>
       </div>
     </div>
   </section>
 
   <!-- 3. 21F: poster -->
-  <section class="band mood-airy" id="view" data-band="21F" data-tone="dark" aria-labelledby="view-title">
+  <section class="band mood-airy" id="view" data-band="The view" data-tone="dark" aria-labelledby="view-title">
     <div class="grid">
       <h2 class="view__title t-xl" id="view-title" data-reveal="lines"><span>{site.floor} floors up.</span></h2>
       <figure class="view__media frame" data-reveal>
@@ -113,7 +114,7 @@ const [lead, ...rest] = reviews;
       <div class="ground__map">
         <div class="ground__sticky" data-reveal>
           <iframe class="ground__frame" src={site.mapEmbed} loading="lazy" referrerpolicy="no-referrer-when-downgrade" title={`Map: ${site.name}, ${site.building}, ${site.city}`}></iframe>
-          <a class="text-link" href={site.directions} target="_blank" rel="noopener">Get directions in Google Maps <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="text-link" href={site.directions} target="_blank" rel="noopener">Get directions in Google Maps<span class="arrow" aria-hidden="true">→</span></a>
         </div>
       </div>
       <div class="ground__text">

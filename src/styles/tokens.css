@@ -55,8 +55,8 @@
   --margin: var(--gutter);
   --rail: 56px;
   --mood-tight: clamp(48px, 6vw, 64px);
-  --mood-normal: clamp(80px, 10vw, 128px);
-  --mood-airy: clamp(120px, 16vw, 224px);
+  --mood-normal: clamp(64px, 9vw, 120px);
+  --mood-airy: clamp(72px, 11vw, 160px);
   --header-h: 72px;
 
   /* Shape: 4px on controls, 0 on images and bands */
