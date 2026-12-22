@@ -1,53 +1,63 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Footer from '../components/Footer.astro';
 import { site, suiteBands, included, rules, parkingNote } from '../data/site';
 import bedroom from '../assets/graded/bedroom.jpg';
-import tv from '../assets/graded/tv.jpg';
 import living from '../assets/graded/living.jpg';
 import balcony from '../assets/graded/balcony.jpg';
 
 const peso = (n: number) => '₱' + n.toLocaleString('en-PH');
 const p = site.prices;
+const heroPreload = await getImage({ src: balcony, widths: [640, 960, 1200], sizes: '100vw', format: 'webp' });
 ---
 <Base
   page="suite"
   bands={suiteBands}
   title="The suite: photos, house rules and prices"
-  description={`Photos, what's included, house rules and prices for the Home of France studio suite on the ${site.floorLabel} floor of ${site.building}, Tagaytay. Weekday ${peso(p.weekday)}, weekend ${peso(p.weekend)}.`}
+  description={`Photos, what’s included, house rules and prices for the Home of France studio suite on the ${site.floorLabel} floor of ${site.building}, Tagaytay. Weekday ${peso(p.weekday)}, weekend ${peso(p.weekend)}.`}
 >
-  <section class="band page-hero" id="top" data-band="The suite" data-tone="light" aria-labelledby="suite-page-title">
-    <div class="grid">
-      <h1 class="page-hero__title t-xl" id="suite-page-title" data-reveal="lines" data-intro>
-        <span>The suite,</span> <span>{site.floorLabel} floor.</span>
-      </h1>
-      <p class="page-hero__sub" data-reveal data-intro style="--d:0.2s">
-        One studio at {site.building}, {site.city}. For two, with room for four. Here is everything in it, and everything we ask.
-      </p>
+  <link slot="head" rel="preload" as="image" href={heroPreload.src} imagesrcset={heroPreload.srcSet.attribute} imagesizes="100vw" fetchpriority="high" />
+
+  <!-- The same cloud break as home, over the view this suite really has -->
+  <section class="hero hero--suite band" id="top" data-band="The suite" data-tone="light" data-hero aria-labelledby="suite-page-title">
+    <div class="hero__stage">
+      <div class="hero__img">
+        <Image src={balcony} alt="View from the balcony: green Tagaytay town below, the next tower to the right, clouds and evening light over the horizon" widths={[640, 960, 1200]} sizes="100vw" loading="eager" fetchpriority="high" format="webp" />
+      </div>
+      <div class="hero__still" aria-hidden="true"></div>
+      <canvas class="hero__fog" data-fog aria-hidden="true"></canvas>
+      <div class="hero__scrim" aria-hidden="true"></div>
+      <div class="hero__content grid">
+        <h1 class="hero__title t-xl" id="suite-page-title" data-hero-title data-reveal="lines" data-intro>
+          <span class="line">The suite,</span>
+          <span class="line">{site.floorLabel} floor.</span>
+        </h1>
+        <p class="hero__sub" data-reveal data-intro style="--d:0.2s">
+          One studio for two, with room for four. This is the view from its balcony.
+        </p>
+        <div class="hero__actions" data-reveal data-intro style="--d:0.3s">
+          <button type="button" class="btn" data-book>Check dates</button>
+          <a class="btn btn--light" href="#rooms">See the photos <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <button type="button" class="hero__pause" data-fog-pause aria-pressed="false" hidden>
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2h2v8H3zM7 2h2v8H7z" fill="currentColor"/></svg>
+        <span>Pause fog</span>
+      </button>
     </div>
   </section>
 
-  <section class="band mood-normal" id="rooms" data-band="Rooms" data-tone="light" aria-label="Photos of the suite" style="padding-top:0">
+  <section class="band mood-normal" id="rooms" data-band="Photos" data-tone="light" aria-label="Photos of the suite">
     <div class="grid">
       <div class="wall">
-        <figure class="wall__a">
-          <div class="frame frame--hover"><Image src={bedroom} alt="The bedroom: queen bed with leaf-print pillows and a red throw, Santorini painting, red LOVE sign and blue curtains" widths={[480, 800, 1000]} quality={62} sizes="(max-width: 767px) calc(100vw - 40px), 58vw" loading="eager" fetchpriority="high" /></div>
+        <figure class="wall__a" data-reveal>
+          <div class="frame frame--hover"><Image src={bedroom} alt="The bedroom end of the studio: queen bed, terrace painting and red LOVE sign on white brick, blue curtains over the balcony door" widths={[480, 720, 900]} sizes="(max-width: 767px) calc(100vw - 40px), 58vw" /></div>
           <figcaption class="t-small">The bedroom, with the balcony door behind the blue curtains.</figcaption>
         </figure>
-        <div class="wall__side">
-          <figure data-reveal>
-            <div class="frame frame--hover wall__living"><Image src={living} alt="Red sofa bed with black cushions, a mirror and framed prints" widths={[480, 720, 824]} sizes="(max-width: 767px) 100vw, 33vw" /></div>
-            <figcaption class="t-small">The sofa bed, for guests three and four.</figcaption>
-          </figure>
-          <figure data-reveal>
-            <div class="frame frame--hover wall__tv"><Image src={tv} alt="The smart TV home screen on a teal brick wall, with a row of streaming apps" widths={[480, 800]} sizes="(max-width: 767px) 100vw, 33vw" /></div>
-            <figcaption class="t-small">Smart TV, apps signed in. The PS4 is on the stand below.</figcaption>
-          </figure>
-        </div>
-        <figure class="wall__e" data-reveal>
-          <div class="frame frame--hover"><Image src={balcony} alt="Balcony view over green Tagaytay town with storm clouds and evening light" widths={[640, 960, 1200]} sizes="(max-width: 767px) 100vw, 66vw" /></div>
-          <figcaption class="t-small">From the balcony, {site.floor} floors up.</figcaption>
+        <figure class="wall__b" data-reveal>
+          <div class="frame frame--hover"><Image src={living} alt="Red sofa bed with black cushions, a mirror and framed prints" widths={[480, 720, 824]} sizes="(max-width: 767px) calc(100vw - 40px), 33vw" /></div>
+          <figcaption class="t-small">The sofa bed, for guests three and four.</figcaption>
         </figure>
       </div>
     </div>
@@ -55,18 +65,23 @@ const p = site.prices;
 
   <section class="band mood-normal" id="included" data-band="Included" data-tone="light" aria-labelledby="inc-title" style="padding-top:0">
     <div class="grid">
-      <h2 class="sheet__head t-l" id="inc-title" data-reveal>What's included</h2>
-      <ul class="sheet__body" data-reveal>
+      <h2 class="sheet__head t-l" id="inc-title" data-reveal>What’s included</h2>
+      <ul class="sheet__body run t-l" role="list" data-reveal>
         {included.map((i) => <li>{i}</li>)}
       </ul>
     </div>
   </section>
 
-  <section class="band mood-normal" id="rules" data-band="House rules" data-tone="dark" aria-labelledby="rules-title">
+  <section class="band mood-normal" id="rules" data-band="House rules" data-tone="dark" data-lift="start" aria-labelledby="rules-title">
     <div class="grid">
       <h2 class="sheet__head t-l" id="rules-title" data-reveal>House rules</h2>
-      <ul class="sheet__body" data-reveal>
-        {rules.map((r) => <li>{r}</li>)}
+      <dl class="figures sheet__body" data-reveal>
+        <div><dt class="t-small muted">Check-in from</dt><dd class="figures__n">{site.checkIn}</dd></div>
+        <div><dt class="t-small muted">Check-out by</dt><dd class="figures__n">{site.checkOut}</dd></div>
+        <div><dt class="t-small muted">Standard stay</dt><dd class="figures__n">{site.stayHours} hours</dd></div>
+      </dl>
+      <ul class="rules" role="list" data-reveal>
+        {rules.map((r) => <li class="t-m">{r}</li>)}
       </ul>
     </div>
   </section>
@@ -75,17 +90,18 @@ const p = site.prices;
     <div class="grid">
       <div class="sheet__head" data-reveal>
         <h2 class="t-l" id="prices-title">Prices</h2>
-        <p class="muted" style="margin-top:14px">Per night unless noted. A {peso(p.deposit)} GCash deposit holds your dates; the rest is paid at check-in.</p>
+        <p class="muted" style="margin-top:14px">A {peso(p.deposit)} GCash deposit holds your dates; the rest is paid at check-in.</p>
       </div>
       <div class="sheet__body" data-reveal>
+        <dl class="figures figures--rates">
+          <div><dt class="t-small muted">Sunday to Thursday nights</dt><dd class="figures__n">{peso(p.weekday)}</dd></div>
+          <div><dt class="t-small muted">Friday and Saturday nights</dt><dd class="figures__n">{peso(p.weekend)}</dd></div>
+        </dl>
+        <p class="t-m rates__note">Stay two nights or more and every night is ₱100 less.</p>
         <dl class="prices">
-          <dt>Sunday to Thursday nights</dt><dd>{peso(p.weekday)}</dd>
-          <dt>Friday and Saturday nights</dt><dd>{peso(p.weekend)}</dd>
-          <dt>Two nights or more</dt><dd>−₱100 a night</dd>
-          <dt>Extra guest, above 2 (up to 4)</dt><dd>{peso(p.extraGuest)}</dd>
+          <dt>Extra guest, above 2 (up to 4)</dt><dd>{peso(p.extraGuest)} a night</dd>
+          <dt>Basement parking</dt><dd>{peso(p.parking)} a night</dd>
           <dt>Towels</dt><dd>{peso(p.towels)} flat</dd>
-          <dt>Basement parking</dt><dd>{peso(p.parking)}</dd>
-          <dt>Deposit at booking</dt><dd>{peso(p.deposit)}</dd>
         </dl>
         <p class="muted" style="margin-top:18px;font-size:0.9375rem">{parkingNote}</p>
         <button type="button" class="btn" style="margin-top:28px" data-book>Check dates and book</button>

@@ -25,10 +25,11 @@
 .bk__pane[hidden] { display: none; }
 .bk__title { font-family: var(--f-display); font-stretch: 125%; font-weight: 750; font-size: 1.75rem; letter-spacing: -0.025em; line-height: 1.05; margin-bottom: 18px; }
 .bk__lede { color: var(--slate); margin-bottom: 18px; line-height: 1.55; }
-.bk__grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.bk__grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.bk__grid2:first-child, .bk__title + .bk__grid2 { margin-top: 0; }
 @media (max-width: 459px) { .bk__grid2 { grid-template-columns: 1fr; } }
 .bk__field { display: grid; gap: 6px; margin-top: 14px; }
-.bk__field:first-child { margin-top: 0; }
+.bk__field:first-child, .bk__grid2 > .bk__field { margin-top: 0; }
 .bk__label { font-size: 0.875rem; font-weight: 600; }
 .bk__label span { color: var(--slate); font-weight: 500; }
 .bk__hint { font-size: 0.8125rem; color: var(--slate); margin-top: 8px; line-height: 1.45; }

@@ -4,8 +4,8 @@ import Base from '../layouts/Base.astro';
 import Footer from '../components/Footer.astro';
 import { site, facts, onSite, nearby, reviews } from '../data/site';
 import hero from '../assets/hero-tagaytay-view.jpg';
-import bedroom from '../assets/graded/bedroom.jpg';
-import tv from '../assets/graded/tv.jpg';
+import bed from '../assets/graded/bed.jpg';
+import map from '../assets/graded/map.jpg';
 import living from '../assets/graded/living.jpg';
 import balcony from '../assets/graded/balcony.jpg';
 import heroFont from '../assets/archivo-hero.woff2?inline';
@@ -39,9 +39,10 @@ const heroFontCss = `@font-face{font-family:'Archivo Hero';src:url(${heroFont}) 
         </p>
         <div class="hero__actions" data-reveal data-intro style="--d:0.4s">
           <button type="button" class="btn" data-book>Book your stay</button>
-          <a class="draw" href="#suite">See the suite <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
+          <a class="btn btn--light" href="#suite">See the suite <span class="arrow arrow--down" aria-hidden="true">↓</span></a>
         </div>
       </div>
+      <p class="hero__credit t-small">Taal Lake from the Tagaytay ridge. The balcony looks over the town.</p>
       <button type="button" class="hero__pause" data-fog-pause aria-pressed="false" hidden>
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2h2v8H3zM7 2h2v8H7z" fill="currentColor"/></svg>
         <span>Pause fog</span>
@@ -54,7 +55,7 @@ const heroFontCss = `@font-face{font-family:'Archivo Hero';src:url(${heroFont}) 
     <div class="grid">
       <div class="suite__pair">
         <figure class="suite__media frame frame--hover" data-reveal>
-          <Image src={bedroom} alt="The bedroom: queen bed with leaf-print pillows and a red throw, a Santorini painting and a red LOVE sign above it, blue curtains at the window" widths={[480, 720, 900]} sizes="(max-width: 767px) 100vw, 58vw" />
+          <Image src={bed} alt="The queen bed with leaf-print bedding, under a painting of a terrace by the sea, a red LOVE sign and warm spotlights on white brick" widths={[480, 720, 900]} sizes="(max-width: 767px) 100vw, 58vw" />
         </figure>
         <div class="suite__text">
           <h2 class="t-xl" id="suite-title" data-reveal="lines"><span>A studio</span> <span>for two,</span> <span>room for four.</span></h2>
@@ -66,14 +67,13 @@ const heroFontCss = `@font-face{font-family:'Archivo Hero';src:url(${heroFont}) 
         </div>
       </div>
       <div class="suite__more">
-        <figure class="detail detail--a" data-reveal>
-          <div class="frame frame--hover"><Image src={living} alt="Red sofa bed with black cushions beside a mirror and framed prints" widths={[480, 720]} sizes="(max-width: 767px) 100vw, 42vw" /></div>
-          <figcaption><strong class="t-m">Gather</strong><br /><span class="muted">The sofa bed opens up for guests three and four.</span></figcaption>
+        <figure class="suite__sofa frame frame--hover" data-reveal>
+          <Image src={living} alt="Red sofa bed with black cushions beside a mirror and framed prints" widths={[480, 720, 824]} sizes="(max-width: 767px) 100vw, 50vw" />
         </figure>
-        <figure class="detail detail--b" data-reveal>
-          <div class="frame frame--hover"><Image src={tv} alt="The smart TV home screen on a teal brick wall, with a row of streaming apps" widths={[480, 800]} sizes="(max-width: 767px) 100vw, 50vw" /></div>
-          <figcaption><strong class="t-m">Play</strong><br /><span class="muted">Netflix and the other apps are signed in. The PS4 is ready.</span></figcaption>
-        </figure>
+        <dl class="suite__uses" data-reveal>
+          <dt class="t-l">Gather</dt><dd class="muted">The sofa bed opens up for guests three and four.</dd>
+          <dt class="t-l">Play</dt><dd class="muted">Netflix and the other apps are signed in. The PS4 is ready.</dd>
+        </dl>
       </div>
     </div>
   </section>
@@ -90,31 +90,38 @@ const heroFontCss = `@font-face{font-family:'Archivo Hero';src:url(${heroFont}) 
   </section>
 
   <!-- 4. On site: index list -->
-  <section class="band mood-tight" id="on-site" data-band="On site" data-tone="light" aria-labelledby="onsite-title">
+  <section class="band mood-tight" id="on-site" data-band="On site" data-tone="light" data-lift="start" aria-labelledby="onsite-title">
     <div class="grid">
       <div class="onsite__head">
         <h2 class="t-xl" id="onsite-title" data-reveal="lines"><span>Everything</span> <span>on site.</span></h2>
         <p class="muted" style="margin-top:20px;max-width:46ch" data-reveal>The suite has its own comforts. The rest of {site.building} is yours to use, a lift ride down.</p>
       </div>
-      <ul class="onsite__list" data-reveal>
-        {onSite.map((a) => (
-          <li class="onsite__row">
-            <span class="onsite__name t-m">{a.name}</span>
-            <span class="onsite__detail">{a.detail}</span>
-            <span class="onsite__where t-small">{a.where}</span>
-          </li>
-        ))}
-      </ul>
+      {onSite.map((g) => (
+        <div class="onsite__group">
+          <h3 class="onsite__stop"><span class="onsite__level">{g.level}</span> <span class="t-small muted">{g.where}</span></h3>
+          <ul class="onsite__list" data-reveal>
+            {g.items.map((a) => (
+              <li class="onsite__row"><span class="t-m">{a.name}</span><span class="muted">{a.detail}</span></li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   </section>
 
   <!-- 5. Ground: sticky narrative -->
-  <section class="band mood-normal" id="ground" data-band="Ground" data-tone="dark" aria-labelledby="ground-title">
+  <section class="band mood-normal" id="ground" data-band="Ground" data-tone="dark" data-lift="end" aria-labelledby="ground-title">
     <div class="grid">
       <div class="ground__map">
         <div class="ground__sticky" data-reveal>
-          <iframe class="ground__frame" src={site.mapEmbed} loading="lazy" referrerpolicy="no-referrer-when-downgrade" title={`Map: ${site.name}, ${site.building}, ${site.city}`}></iframe>
-          <a class="text-link" href={site.directions} target="_blank" rel="noopener">Get directions in Google Maps<span class="arrow" aria-hidden="true">→</span></a>
+          <a class="ground__link" href={site.directions} target="_blank" rel="noopener">
+            <span class="ground__frame frame frame--hover">
+              <Image src={map} alt={`Map: ${site.building} in the middle, just south of Mahogany Junction`} widths={[480, 720, 960]} sizes="(max-width: 767px) 180vw, 48vw" />
+              <svg class="ground__pin" width="36" height="46" viewBox="0 0 36 46" aria-hidden="true"><path d="M18 45S3 27 3 17a15 15 0 0 1 30 0c0 10-15 28-15 28Z" fill="currentColor"/><circle cx="18" cy="17" r="5.5" fill="#fff"/></svg>
+            </span>
+            <span class="text-link">Get directions in Google Maps<span class="arrow" aria-hidden="true">→</span></span>
+          </a>
+          <p class="t-small muted">Map data © <a class="text-link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
         </div>
       </div>
       <div class="ground__text">

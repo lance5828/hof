@@ -407,8 +407,9 @@ What changed, and why:
 - GA4 and the Meta Pixel queue calls through inline stubs and download after `load`, and only
   on hofstaycation.com, so local and preview builds never reach the real numbers.
 - flatpickr loads on first intent to book (hover/focus on a Book trigger, or opening).
-- /suite is still at rest by decision: the concept's idle motion lives in the home hero fog
-  and the 404 fog; the inner page is a quiet reference sheet.
+- /suite opens on its own cloud break, over the real balcony view, and its floor readout rides
+  from 21F to G between "House rules" and the footer. The lift bands are marked in the markup
+  with `data-lift="start"` and `"end"` (no end means the footer).
 - Deploy: `deploy.yml` (push to main, manual, or called by `sync-calendar.yml` only when the
   calendar changed). Calendar output moved to `public/data/synced-blocks.json`.
 - Rail: white with mix-blend-mode difference on light/dark bands, a frosted strip over the hero
@@ -419,9 +420,17 @@ What changed, and why:
   lever (see the shot list in section 7).
 - Jury fixes after launch (critic 7.0): the suite pair is its own box so the sticky text stops
   before the details row; the floor readout (rail and phone header) counts 21F to G between
-  "On site" and "Ground" and stays 21F on /suite; the rail band "21F" is now "The view" so it
+  "On site" and "Ground"; the rail band "21F" is now "The view" so it
   doesn't repeat the readout.
 - Room photos come from `src/assets/graded`, baked by `scripts/grade-photos.py` (white balance,
   saturation, straightening, crop; no retouching). Each page shows the bed once.
 - The home headline's glyphs are inlined (`scripts/hero-font.py`, 2.4 KB). Re-run it if the
   headline changes. CSS ships inside the HTML.
+- Second jury round (critic 7.4): the TV menu crop is gone, home uses `room-title.jpg` for the
+  bed and /suite the wide room, cropped above the towels. Amenities are grouped
+  by lift stop (21F, Below); times and nightly rates are set at display size.
+- The map is a static OpenStreetMap picture (`src/assets/map-osm.png`, toned by
+  `grade-photos.py`) linking to Google Maps. Keep the "OpenStreetMap contributors" credit.
+- Section links are handled in the capture phase, before Astro's router, or the router jumps
+  and Lenis animates from a stale position. Links to a section of another page scroll there in
+  `resetScroll`.

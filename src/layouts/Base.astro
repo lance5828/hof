@@ -135,7 +135,7 @@ const jsonLd = {
         <button type="button" class="menu-btn draw" style="display:inline-flex" data-menu-close>Close</button>
       </div>
       <ul class="menu__list">
-        {homeBands.map((b) => <li><a class="draw" href={`${page === 'home' ? '' : '/'}#${b.id}`}>{b.label}</a></li>)}
+        {homeBands.filter((b) => b.id !== 'footer').map((b) => <li><a class="draw" href={`${page === 'home' ? '' : '/'}#${b.id}`}>{b.label}</a></li>)}
         <li><a class="draw" href="/suite/">Photos and house rules</a></li>
       </ul>
       <div class="menu__foot">

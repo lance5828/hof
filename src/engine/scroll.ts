@@ -51,14 +51,19 @@ export const onScroll = (fn: (s: ScrollState) => void) => {
 export const scrollState = () => state;
 export const stopScroll = () => lenis?.stop();
 export const startScroll = () => lenis?.start();
+/** After a page change: the section named in the URL (/suite/#rules), or the top. */
 export function resetScroll() {
-  if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
-  else scrollTo(0, 0);
-  state.y = 0;
+  const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  const y = el ? Math.max(0, el.getBoundingClientRect().top + scrollY - pad) : 0;
+  lenis?.resize(); // the new page has its own height
+  if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+  else scrollTo(0, y);
+  state.y = y;
   state.velocity = 0;
 }
 export function scrollToTarget(target: string | HTMLElement) {
-  if (lenis) lenis.scrollTo(target, { offset: -64, duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4) });
+  if (lenis) lenis.scrollTo(target, { duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4) });
   else (typeof target === 'string' ? document.querySelector(target) : target)?.scrollIntoView();
 }
 export const emitScroll = () => (lenis ? listeners.forEach((fn) => fn(state)) : nativeTick());
