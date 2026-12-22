@@ -37,7 +37,7 @@
 // confirm which version Cloudflare is actually running — the dashboard paste is
 // a manual step, and a stale Worker otherwise looks identical from outside
 // (it still answers 200, just with the old message text).
-const VERSION = '2026-12-22-extra-towels';
+const VERSION = '2026-12-22-holiday-rates';
 
 const ALLOWED_ORIGINS = [
   'https://hofstaycation.com',
@@ -69,7 +69,19 @@ const FREE_GUESTS = 2;
 const EXTRA_TOWEL = 50; // each, per stay; the first two towels are free
 const MAX_EXTRA_TOWELS = 10;
 const PARKING_PER_NIGHT = 500;
-const MULTI_NIGHT_DISCOUNT_PER_NIGHT = 100;
+const MULTI_NIGHT_DISCOUNT_PER_NIGHT = 100; // ordinary nights only
+// Holiday and peak nights (check-in date). Same lists as src/booking/pricing.ts.
+const NIGHTLY_HOLIDAY = 2900;
+const NIGHTLY_PEAK = 3600;
+const HOLIDAY_NIGHTS = [
+  '2026-12-30',
+  '2027-02-13', '2027-03-24', '2027-03-25', '2027-04-08', '2027-04-09', '2027-04-10',
+  '2027-08-28', '2027-08-29', '2027-10-29', '2027-10-30', '2027-10-31', '2027-11-01',
+  '2027-12-26', '2027-12-27', '2027-12-28', '2027-12-29', '2028-01-01',
+];
+const PEAK_NIGHTS = [
+  '2027-03-26', '2027-03-27', '2027-12-23', '2027-12-24', '2027-12-25', '2027-12-30', '2027-12-31',
+];
 
 // Today's date in Manila (UTC+8, no DST). The Worker runs in UTC, so using the
 // raw UTC date would expire codes up to 8 hours early for guests booking at night.
@@ -100,15 +112,21 @@ function priceBooking(input) {
   const guests = Math.max(1, Math.min(4, Number(input.guests) || 1));
 
   let room = 0;
+  let specialNights = 0;
   const start = Date.parse(input.checkin + 'T00:00:00Z');
   for (let i = 0; i < nights; i++) {
     // getUTCDay on a UTC-parsed date reads the calendar day as written, with no
     // timezone shift. 5 = Fri, 6 = Sat.
-    const day = new Date(start + i * 86400000).getUTCDay();
-    room += (day === 5 || day === 6) ? NIGHTLY_WEEKEND : NIGHTLY_WEEKDAY;
+    const night = new Date(start + i * 86400000);
+    const day = night.getUTCDay();
+    const date = night.toISOString().slice(0, 10);
+    const special = PEAK_NIGHTS.indexOf(date) !== -1 ? NIGHTLY_PEAK
+      : HOLIDAY_NIGHTS.indexOf(date) !== -1 ? NIGHTLY_HOLIDAY : 0;
+    if (special) specialNights++;
+    room += special || ((day === 5 || day === 6) ? NIGHTLY_WEEKEND : NIGHTLY_WEEKDAY);
   }
 
-  const discount = nights > 1 ? MULTI_NIGHT_DISCOUNT_PER_NIGHT * nights : 0;
+  const discount = nights > 1 ? MULTI_NIGHT_DISCOUNT_PER_NIGHT * (nights - specialNights) : 0;
   const extraGuest = Math.max(0, guests - FREE_GUESTS) * EXTRA_GUEST_PER_NIGHT * nights;
   const towels = (input.extraTowels || 0) * EXTRA_TOWEL;
   const parking = input.parking ? PARKING_PER_NIGHT * nights : 0;
