@@ -37,7 +37,7 @@
 // confirm which version Cloudflare is actually running — the dashboard paste is
 // a manual step, and a stale Worker otherwise looks identical from outside
 // (it still answers 200, just with the old message text).
-const VERSION = '2026-12-22-holiday-rates';
+const VERSION = '2026-12-22-christmas-eve';
 
 const ALLOWED_ORIGINS = [
   'https://hofstaycation.com',
@@ -80,6 +80,7 @@ const HOLIDAY_NIGHTS = [
   '2027-12-26', '2027-12-27', '2027-12-28', '2027-12-29', '2028-01-01',
 ];
 const PEAK_NIGHTS = [
+  '2026-12-24',
   '2027-03-26', '2027-03-27', '2027-12-23', '2027-12-24', '2027-12-25', '2027-12-30', '2027-12-31',
 ];
 
