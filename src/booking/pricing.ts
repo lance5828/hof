@@ -86,6 +86,20 @@ export function rangeOverlapsBlocked(blocked: BlockedRange[], checkin: string, c
   });
 }
 
+/** A guest can arrive on a day whose night is free. */
+export function canCheckIn(blocked: BlockedRange[], date: string) {
+  return !rangeOverlapsBlocked(blocked, date, addDays(date, 1));
+}
+
+/**
+ * A guest does not sleep on the check-out day, so it may be a booked one: only the nights
+ * before it must be free. With no check-in chosen yet, offer days whose night before is free.
+ */
+export function canCheckOut(blocked: BlockedRange[], checkin: string, date: string) {
+  if (!checkin) return canCheckIn(blocked, addDays(date, -1));
+  return date > checkin && !rangeOverlapsBlocked(blocked, checkin, date);
+}
+
 /** Flatpickr's range "to" is inclusive, so subtract a day from the exclusive checkout day. */
 export function flatpickrDisableRanges(blocked: BlockedRange[]) {
   return blocked.map((r) => ({ from: r.start, to: addDays(r.end, -1) }));

@@ -6,7 +6,7 @@
 import type { Instance as Picker } from 'flatpickr/dist/types/instance';
 import 'flatpickr/dist/flatpickr.min.css';
 import {
-  addDays, bookingPayload, calc, flatpickrDisableRanges, peso, priceRows, rangeOverlapsBlocked,
+  addDays, bookingPayload, calc, canCheckIn, canCheckOut, peso, priceRows, rangeOverlapsBlocked,
   toLocalDateStr, MAX_EXTRA_TOWELS, MAX_GUESTS, type BlockedRange, type Promo,
 } from './pricing';
 import { startScroll, stopScroll } from '../engine';
@@ -313,22 +313,24 @@ async function wire() {
 
   const [{ default: flatpickr }] = await Promise.all([loadPicker(), loadAvailability()]);
   const today = toLocalDateStr(new Date());
-  const disable = flatpickrDisableRanges(blocked);
-  const common = { dateFormat: 'Y-m-d', altInput: true, altInputClass: 'bk__input', altFormat: 'M j, Y', minDate: today, disable, disableMobile: true };
+  const common = { dateFormat: 'Y-m-d', altInput: true, altInputClass: 'bk__input', altFormat: 'M j, Y', minDate: today, disableMobile: true };
+  // Dates picked earlier may have been booked since.
+  if (state.checkin && !canCheckIn(blocked, state.checkin)) state.checkin = '';
+  if (state.checkout && !canCheckOut(blocked, state.checkin, state.checkout)) state.checkout = '';
   const checkout = flatpickr($('bk-checkout'), {
     ...common,
+    disable: [(d: Date) => !canCheckOut(blocked, state.checkin, toLocalDateStr(d))],
     defaultDate: state.checkout || undefined,
     onChange: (_d, str) => { state.checkout = str; render(); },
   });
   const checkin = flatpickr($('bk-checkin'), {
     ...common,
+    disable: [(d: Date) => !canCheckIn(blocked, toLocalDateStr(d))],
     defaultDate: state.checkin || undefined,
     onChange: (_d, str) => {
       state.checkin = str;
-      if (str) {
-        checkout.set('minDate', addDays(str, 1));
-        if (state.checkout && new Date(state.checkout + 'T00:00') <= new Date(str + 'T00:00')) { state.checkout = ''; checkout.clear(); }
-      }
+      if (state.checkout && !canCheckOut(blocked, str, state.checkout)) { state.checkout = ''; checkout.clear(); }
+      checkout.set('minDate', str ? addDays(str, 1) : today); // also redraws the days on offer
       render();
     },
   });
