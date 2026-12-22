@@ -3,11 +3,10 @@ import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Footer from '../components/Footer.astro';
 import { site, suiteBands, included, rules, parkingNote } from '../data/site';
-import bedroom from '../assets/featured-package-view.jpg';
-import bed from '../assets/room-title.jpg';
-import ps4 from '../assets/entertainment-ps4-crop.jpg';
-import living from '../assets/room-living-area.jpg';
-import balcony from '../assets/city-views.jpeg';
+import bedroom from '../assets/graded/bedroom.jpg';
+import tv from '../assets/graded/tv.jpg';
+import living from '../assets/graded/living.jpg';
+import balcony from '../assets/graded/balcony.jpg';
 
 const peso = (n: number) => '₱' + n.toLocaleString('en-PH');
 const p = site.prices;
@@ -36,18 +35,16 @@ const p = site.prices;
           <div class="frame frame--hover"><Image src={bedroom} alt="The bedroom: queen bed with leaf-print pillows and a red throw, Santorini painting, red LOVE sign and blue curtains" widths={[480, 800, 1000]} quality={62} sizes="(max-width: 767px) calc(100vw - 40px), 58vw" loading="eager" fetchpriority="high" /></div>
           <figcaption class="t-small">The bedroom, with the balcony door behind the blue curtains.</figcaption>
         </figure>
-        <figure class="wall__b" data-reveal>
-          <div class="frame frame--hover"><Image src={living} alt="Red sofa bed with black cushions, a mirror and framed prints" widths={[480, 720, 900]} sizes="(max-width: 767px) 100vw, 50vw" /></div>
-          <figcaption class="t-small">The sofa bed, for guests three and four.</figcaption>
-        </figure>
-        <figure class="wall__c" data-reveal>
-          <div class="frame frame--hover"><Image src={ps4} alt="Smart TV with streaming apps, PS4 controllers and the Wi-Fi router on a black stand" widths={[480, 720]} sizes="(max-width: 767px) 100vw, 33vw" /></div>
-          <figcaption class="t-small">Smart TV, PS4, Wi-Fi.</figcaption>
-        </figure>
-        <figure class="wall__d" data-reveal>
-          <div class="frame frame--hover"><Image src={bed} alt="Queen bed under a Santorini painting and track lights on a white brick wall" widths={[480, 720]} sizes="(max-width: 767px) 100vw, 33vw" /></div>
-          <figcaption class="t-small">Queen bed, track lights, the painting.</figcaption>
-        </figure>
+        <div class="wall__side">
+          <figure data-reveal>
+            <div class="frame frame--hover wall__living"><Image src={living} alt="Red sofa bed with black cushions, a mirror and framed prints" widths={[480, 720, 824]} sizes="(max-width: 767px) 100vw, 33vw" /></div>
+            <figcaption class="t-small">The sofa bed, for guests three and four.</figcaption>
+          </figure>
+          <figure data-reveal>
+            <div class="frame frame--hover wall__tv"><Image src={tv} alt="The smart TV home screen on a teal brick wall, with a row of streaming apps" widths={[480, 800]} sizes="(max-width: 767px) 100vw, 33vw" /></div>
+            <figcaption class="t-small">Smart TV, apps signed in. The PS4 is on the stand below.</figcaption>
+          </figure>
+        </div>
         <figure class="wall__e" data-reveal>
           <div class="frame frame--hover"><Image src={balcony} alt="Balcony view over green Tagaytay town with storm clouds and evening light" widths={[640, 960, 1200]} sizes="(max-width: 767px) 100vw, 66vw" /></div>
           <figcaption class="t-small">From the balcony, {site.floor} floors up.</figcaption>
@@ -56,7 +53,7 @@ const p = site.prices;
     </div>
   </section>
 
-  <section class="band mood-normal" id="included" data-band="Included" data-tone="light" aria-labelledby="inc-title">
+  <section class="band mood-normal" id="included" data-band="Included" data-tone="light" aria-labelledby="inc-title" style="padding-top:0">
     <div class="grid">
       <h2 class="sheet__head t-l" id="inc-title" data-reveal>What's included</h2>
       <ul class="sheet__body" data-reveal>
