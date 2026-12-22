@@ -24,6 +24,10 @@ export const site = {
   stayHours: 22,
 };
 
+/** Shown wherever a guest is about to pay the deposit. */
+export const depositRules =
+  'The deposit is not refunded if you cancel or do not arrive. If you need to change your dates, message us on Facebook. If the new dates are free, your deposit moves with you.';
+
 /** Rail bands for the home page, in scroll order. `id` is the section anchor. */
 export const homeBands = [
   { id: 'top', label: 'Cloud line' },

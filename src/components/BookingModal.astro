@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import gcash from '../assets/gcash.jpg';
-import { site } from '../data/site';
+import { depositRules, site } from '../data/site';
 ---
 <div class="bk" id="booking" role="dialog" aria-modal="true" aria-labelledby="bk-title" hidden data-lenis-prevent>
   <div class="bk__backdrop" data-bk-close></div>
@@ -95,6 +95,7 @@ import { site } from '../data/site';
     <div class="bk__pane" id="bk-2" hidden>
       <h2 class="bk__title">Payment</h2>
       <p class="bk__lede">Deposit due now <strong id="bk-deposit-2" style="color:var(--maroon)"></strong>. The remaining <strong id="bk-balance-2"></strong> is due at check-in.</p>
+      <p class="bk__lede">{depositRules}</p>
       <div class="bk__prices" id="bk-prices-2" style="margin:0 0 20px"></div>
       <div class="bk__tabs" role="tablist" aria-label="Payment method">
         <button type="button" class="bk__tab" role="tab" id="bk-tab-gcash" aria-selected="true" aria-controls="bk-gcash">GCash</button>
