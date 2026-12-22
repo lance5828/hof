@@ -2,7 +2,10 @@ name: Sync booking calendar
 
 on:
   schedule:
-    - cron: '*/30 * * * *'  # every 30 minutes
+    # Backup only: GitHub starts these late or skips them (in practice 3 to 10 hours apart).
+    # An outside timer starts this workflow every 30 minutes through workflow_dispatch.
+    # Kept away from :00 and :30, when GitHub is busiest.
+    - cron: '17,47 * * * *'
   workflow_dispatch:        # allows manual "Run workflow" button in the Actions tab
     inputs:
       test_alert:
@@ -15,6 +18,12 @@ permissions:
   pages: write
   id-token: write
 
+# Two timers can start this workflow, so run one sync at a time. Overlapping runs would
+# compare against the same old calendar and send every alert twice.
+concurrency:
+  group: sync-calendar
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -22,12 +31,15 @@ jobs:
       changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main  # a run that waited in the queue must see the previous run's result
 
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
 
       - name: Fetch and merge iCal feeds
+        timeout-minutes: 5
         env:
           AIRBNB_ICAL_URL: ${{ secrets.AIRBNB_ICAL_URL }}
           BOOKINGCOM_ICAL_URL: ${{ secrets.BOOKINGCOM_ICAL_URL }}
@@ -40,6 +52,7 @@ jobs:
 
       - name: Commit updated calendar if changed
         id: commit
+        timeout-minutes: 5
         run: |
           git config user.name "calendar-sync-bot"
           git config user.email "actions@github.com"
@@ -50,7 +63,9 @@ jobs:
           # push gets rejected because the remote moved on (a manual push, or another
           # run), there's nothing to merge line-by-line — our freshly-computed content
           # is already correct and should just win. Reset onto the new tip and
-          # re-commit it there instead of attempting a rebase/merge.
+          # re-commit it there instead of attempting a rebase/merge. The reset must not be
+          # --soft: that keeps the old version of every other file staged, so the
+          # re-commit would undo whatever was just pushed.
           for i in 1 2 3 4 5; do
             git commit -m "Sync booking calendar"
             if git push; then
@@ -59,7 +74,7 @@ jobs:
             fi
             echo "Push rejected, retrying (attempt $i)…"
             git fetch origin main
-            git reset --soft origin/main
+            git reset --quiet origin/main
             git add public/data/synced-blocks.json
           done
           echo "Failed to push after retries."
@@ -70,3 +85,47 @@ jobs:
     needs: sync
     if: needs.sync.outputs.changed == 'true'
     uses: ./.github/workflows/deploy.yml
+
+  # Written here rather than in sync-calendar.cjs so it still works when that script is
+  # what broke. Sends one message when syncing starts failing, then at most one a day.
+  alert-on-failure:
+    needs: [sync, deploy]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        with:
+          script: |
+            const today = new Date().toISOString().slice(0, 10);
+            let previous;
+            try {
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                ...context.repo, workflow_id: 'sync-calendar.yml', branch: 'main', per_page: 20
+              });
+              previous = data.workflow_runs.find((r) =>
+                r.id !== context.runId && r.conclusion && !['cancelled', 'skipped'].includes(r.conclusion));
+            } catch (e) {
+              core.warning('Could not read earlier runs, alerting anyway.');
+            }
+            if (previous && previous.conclusion !== 'success' && previous.created_at.startsWith(today)) {
+              core.info('Already failing earlier today, not alerting again.');
+              return;
+            }
+
+            const text = '🚨 Calendar sync failed\n\n' +
+              'Your website may be missing new Airbnb, Booking.com, Agoda or Google Calendar dates. ' +
+              'Until this is fixed, check those calendars yourself before confirming a direct booking.\n\n' +
+              'Details: ' + context.serverUrl + '/' + context.repo.owner + '/' + context.repo.repo +
+              '/actions/runs/' + context.runId;
+            // Only the status is logged: these logs are public and Telegram's reply has chat details.
+            const res = await fetch('https://api.telegram.org/bot' + process.env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ chat_id: process.env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true })
+            });
+            if (!res.ok) { core.warning('Telegram send failed: ' + res.status); }
