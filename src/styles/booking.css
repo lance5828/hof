@@ -43,7 +43,8 @@
 .bk__stepper output { min-width: 1.5ch; text-align: center; font-weight: 650; font-size: 1.0625rem; }
 .bk__addons { border: 1px solid #d3d9de; border-radius: var(--radius); background: #fff; margin-top: 6px; }
 .bk__addon { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 10px 14px; border-bottom: 1px solid #e3e7ea; cursor: pointer; }
-.bk__addon:last-of-type { border-bottom: 0; }
+.bk__addon--count { cursor: default; }
+label.bk__addon:last-of-type { border-bottom: 0; }
 .bk__addon small { color: var(--slate); margin-left: 8px; font-size: 0.8125rem; }
 .bk__addon input { width: 20px; height: 20px; accent-color: var(--maroon); }
 .bk__addons p { padding: 10px 14px 12px; border-top: 1px solid #e3e7ea; font-size: 0.8125rem; color: var(--slate); line-height: 1.5; }

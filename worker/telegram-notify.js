@@ -37,7 +37,7 @@
 // confirm which version Cloudflare is actually running — the dashboard paste is
 // a manual step, and a stale Worker otherwise looks identical from outside
 // (it still answers 200, just with the old message text).
-const VERSION = '2026-08-09-guest-names';
+const VERSION = '2026-12-22-extra-towels';
 
 const ALLOWED_ORIGINS = [
   'https://hofstaycation.com',
@@ -66,7 +66,8 @@ const NIGHTLY_WEEKDAY = 2200;
 const NIGHTLY_WEEKEND = 2500; // Fri & Sat
 const EXTRA_GUEST_PER_NIGHT = 200;
 const FREE_GUESTS = 2;
-const TOWELS_FLAT = 50;
+const EXTRA_TOWEL = 50; // each, per stay; the first two towels are free
+const MAX_EXTRA_TOWELS = 10;
 const PARKING_PER_NIGHT = 500;
 const MULTI_NIGHT_DISCOUNT_PER_NIGHT = 100;
 
@@ -82,6 +83,14 @@ function nightsBetween(checkin, checkout) {
   if (!isFinite(a) || !isFinite(b)) return 0;
   const n = Math.round((b - a) / 86400000);
   return n > 0 ? n : 0;
+}
+
+// How many extra towels a booking asks for. Older copies of the form send only
+// towels: 'yes', a flat ₱50, which is priced the same as one extra towel.
+function extraTowelCount(d) {
+  if (d.extra_towels === undefined) return d.towels === 'yes' ? 1 : 0;
+  const n = Math.floor(Number(d.extra_towels)) || 0;
+  return Math.max(0, Math.min(MAX_EXTRA_TOWELS, n));
 }
 
 function priceBooking(input) {
@@ -101,7 +110,7 @@ function priceBooking(input) {
 
   const discount = nights > 1 ? MULTI_NIGHT_DISCOUNT_PER_NIGHT * nights : 0;
   const extraGuest = Math.max(0, guests - FREE_GUESTS) * EXTRA_GUEST_PER_NIGHT * nights;
-  const towels = input.towels ? TOWELS_FLAT : 0;
+  const towels = (input.extraTowels || 0) * EXTRA_TOWEL;
   const parking = input.parking ? PARKING_PER_NIGHT * nights : 0;
 
   const subtotal = room - discount + extraGuest + towels + parking;
@@ -185,7 +194,8 @@ function formatGuestMessage(d, priced, unitInfo) {
     : '—';
 
   const extras = [];
-  if (d.towels === 'yes') extras.push('Towels');
+  const extraTowels = extraTowelCount(d);
+  if (extraTowels) extras.push(extraTowels + (extraTowels === 1 ? ' extra towel' : ' extra towels'));
   if (d.parking === 'yes') extras.push('Basement parking');
 
   const lines = [
@@ -304,7 +314,7 @@ async function handleBooking(request, env) {
     checkin: data.checkin,
     checkout: data.checkout,
     guests: data.guests,
-    towels: data.towels === 'yes',
+    extraTowels: extraTowelCount(data),
     parking: data.parking === 'yes',
     promoPercent: promo ? promo.percent : 0
   });

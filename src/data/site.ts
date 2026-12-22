@@ -17,7 +17,7 @@ export const site = {
   facebookLabel: 'facebook.com/homeoffrance',
   directions:
     'https://www.google.com/maps/search/?api=1&query=Home+of+France+Staycation+-+SMDC+Wind+Residences%2C+Tagaytay+City%2C+Cavite%2C+Philippines',
-  prices: { weekday: 2200, weekend: 2500, deposit: 1000, extraGuest: 200, towels: 50, parking: 500 },
+  prices: { weekday: 2200, weekend: 2500, deposit: 1000, extraGuest: 200, towel: 50, parking: 500, pool: 150, poolHoliday: 300 },
   guests: { base: 2, max: 4 },
   checkIn: '2:00 PM',
   checkOut: '12:00 PM',
@@ -66,7 +66,7 @@ export const onSite = [
     level: 'Below',
     where: 'In the residence',
     items: [
-      { name: 'Indoor and outdoor pools', detail: 'Swim rain or shine.' },
+      { name: 'Indoor and outdoor pools', detail: '₱150 a person, ₱300 on holidays. The indoor pool is closed on Thursdays.' },
       { name: 'Billiards and badminton', detail: 'Cue up a game, or grab a racket.' },
       { name: 'Tennis and basketball', detail: 'Courts a short walk away.' },
       { name: '24/7 security', detail: 'Gated grounds, guarded round the clock.' },
@@ -110,7 +110,8 @@ export const included = [
   'Wi-Fi',
   'Kitchenette for light cooking',
   'Board games',
-  'Access to the residence pools and courts',
+  'Two towels',
+  'Access to the residence courts',
 ];
 
 export const rules = [
