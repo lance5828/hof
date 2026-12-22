@@ -28,11 +28,11 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); rmSync(dir, { rec
 const saved = () => JSON.parse(readFileSync(outPath, 'utf8'));
 const save = (data) => writeFileSync(outPath, JSON.stringify(data));
 
-// `down` lists channels whose feed fails. Returns the Telegram messages sent.
-async function syncOnce(current, { at = '2026-12-16T12:00:00Z', down = [], raw = {}, sendOk = true } = {}) {
+// `down` lists channels whose feed fails, `unset` those with no calendar link. Returns the Telegram messages sent.
+async function syncOnce(current, { at = '2026-12-16T12:00:00Z', down = [], unset = [], raw = {}, sendOk = true } = {}) {
   const sent = [];
   await sync.run({
-    sources: [AIR, BDC, AGO, GCAL].map((name) => ({ name, url: name })),
+    sources: [AIR, BDC, AGO, GCAL].map((name) => ({ name, url: unset.includes(name) ? '' : name })),
     fetchIcs: async (name) => {
       if (down.includes(name)) throw new Error('secret-url failed');
       return raw[name] ?? feed(current.filter((b) => b.source === name));
@@ -203,6 +203,35 @@ describe('a channel that stops responding', () => {
       expect(saved().blocks).toEqual(booked);
       expect(sent).toEqual([]);
     });
+});
+
+describe('a channel whose calendar link is missing', () => {
+  const booked = [block(AIR, '2026-12-25', '2026-12-26')];
+
+  test('keeps its dates blocked and is reported like any other failure', async () => {
+    save({ blocks: booked });
+    expect(await syncOnce([], { at: '2026-12-16T00:00:00Z', unset: [AIR] })).toEqual([]);
+    expect(saved().blocks).toEqual(booked);
+    const sent = await syncOnce([], { at: '2026-12-16T02:00:00Z', unset: [AIR] });
+    expect(saved().blocks).toEqual(booked);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain('Airbnb is not syncing');
+  });
+
+  test('is noticed even if it had no bookings when the link went missing', async () => {
+    save({ blocks: [] });
+    await syncOnce([], { at: '2026-12-16T00:00:00Z' });
+    await syncOnce([], { at: '2026-12-16T00:30:00Z', unset: [BDC] });
+    const sent = await syncOnce([], { at: '2026-12-16T02:30:00Z', unset: [BDC] });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain('Booking.com is not syncing');
+  });
+
+  test('is ignored if it was never connected', async () => {
+    save({ blocks: [] });
+    await syncOnce([], { at: '2026-12-16T00:00:00Z', unset: [AGO] });
+    expect(await syncOnce([], { at: '2026-12-17T00:00:00Z', unset: [AGO] })).toEqual([]);
+  });
 });
 
 test('a feed that hangs is given up on', async () => {
