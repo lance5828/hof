@@ -7,7 +7,7 @@ import type { Instance as Picker } from 'flatpickr/dist/types/instance';
 import 'flatpickr/dist/flatpickr.min.css';
 import {
   addDays, bookingPayload, calc, flatpickrDisableRanges, peso, priceRows, rangeOverlapsBlocked,
-  toLocalDateStr, MAX_GUESTS, type BlockedRange, type Promo,
+  toLocalDateStr, MAX_EXTRA_TOWELS, MAX_GUESTS, type BlockedRange, type Promo,
 } from './pricing';
 import { startScroll, stopScroll } from '../engine';
 
@@ -28,7 +28,7 @@ const state = {
   checkin: '',
   checkout: '',
   guests: 1,
-  addons: { towels: false, parking: false },
+  addons: { extraTowels: 0, parking: false },
   name: '', email: '', phone: '', refNo: '', fbName: '',
   payMethod: 'gcash' as 'gcash' | 'card',
   promoCode: '',
@@ -87,6 +87,7 @@ function render() {
   $(done ? 'bk-done' : `bk-${state.step}`).hidden = false;
 
   $('bk-guests').textContent = String(state.guests);
+  $('bk-towels').textContent = String(state.addons.extraTowels);
   const deposit = c.valid ? peso(c.deposit) : 'Pick dates';
   const balance = c.valid ? peso(c.balance) : '';
   ['bk-deposit-1', 'bk-deposit-2', 'bk-deposit-3'].forEach((id) => { $(id).textContent = deposit; });
@@ -193,7 +194,6 @@ function payNext() {
   state.step = 3;
   render();
   focusPane();
-  track('generate_lead', ['track', 'Lead']);
 }
 function focusPane() {
   const pane = document.getElementById(`bk-${state.step}`);
@@ -288,8 +288,9 @@ async function wire() {
   };
   bind('bk-name', 'name'); bind('bk-email', 'email'); bind('bk-phone', 'phone'); bind('bk-ref', 'refNo'); bind('bk-fb', 'fbName');
 
-  const towels = $<HTMLInputElement>('bk-towels'); towels.checked = state.addons.towels;
-  towels.addEventListener('change', () => { state.addons.towels = towels.checked; render(); });
+  const setTowels = (n: number) => { state.addons.extraTowels = Math.min(MAX_EXTRA_TOWELS, Math.max(0, n)); render(); };
+  $('bk-towels-minus').addEventListener('click', () => setTowels(state.addons.extraTowels - 1));
+  $('bk-towels-plus').addEventListener('click', () => setTowels(state.addons.extraTowels + 1));
   const parking = $<HTMLInputElement>('bk-parking'); parking.checked = state.addons.parking;
   parking.addEventListener('change', () => { state.addons.parking = parking.checked; render(); });
 

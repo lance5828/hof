@@ -25,13 +25,14 @@ function legacyCalc(input: BookingInput) {
   legacy.state.checkin = input.checkin;
   legacy.state.checkout = input.checkout;
   legacy.state.guests = input.guests;
-  legacy.state.addons = { ...input.addons };
+  // The old form had one flat ₱50 towels add-on: the same price as one extra towel.
+  legacy.state.addons = { towels: input.addons.extraTowels > 0, parking: input.addons.parking };
   legacy.state.promoApplied = input.promo ? { ...input.promo } : null;
   return { quote: legacy.calc(), rowsHtml: legacy.priceRowsHtml(legacy.calc()) };
 }
 
 const rowsToText = (html: string) =>
-  [...html.matchAll(/<span>(.*?)<\/span><span>(.*?)<\/span>/g)].map((m) => `${m[1]}|${m[2]}`);
+  [...html.matchAll(/<span>(.*?)<\/span><span>(.*?)<\/span>/g)].map((m) => `${m[1] === 'Towels' ? 'Extra towels · 1' : m[1]}|${m[2]}`);
 
 // Cases: weekday/weekend boundaries, 1 to 9 nights, guests 1 to 4, add-ons, promos.
 const starts = ['2026-01-05', '2026-01-08', '2026-01-09', '2026-01-10', '2026-12-24', '2026-12-30', '2027-02-26'];
@@ -39,18 +40,18 @@ const cases: BookingInput[] = [];
 for (const checkin of starts) {
   for (const nights of [1, 2, 3, 6, 9]) {
     for (const guests of [1, 2, 3, 4]) {
-      for (const [towels, parking] of [[false, false], [true, false], [false, true], [true, true]] as const) {
+      for (const [extraTowels, parking] of [[0, false], [1, false], [0, true], [1, true]] as const) {
         for (const promo of [null, { code: 'TEST10', percent: 10 }, { code: 'HALF', percent: 50 }, { code: 'FREE', percent: 100 }]) {
-          cases.push({ checkin, checkout: addDays(checkin, nights), guests, addons: { towels, parking }, promo });
+          cases.push({ checkin, checkout: addDays(checkin, nights), guests, addons: { extraTowels, parking }, promo });
         }
       }
     }
   }
 }
 // Invalid inputs
-cases.push({ checkin: '', checkout: '', guests: 1, addons: { towels: false, parking: false }, promo: null });
-cases.push({ checkin: '2026-03-10', checkout: '2026-03-10', guests: 2, addons: { towels: true, parking: true }, promo: null });
-cases.push({ checkin: '2026-03-10', checkout: '2026-03-08', guests: 2, addons: { towels: false, parking: false }, promo: null });
+cases.push({ checkin: '', checkout: '', guests: 1, addons: { extraTowels: 0, parking: false }, promo: null });
+cases.push({ checkin: '2026-03-10', checkout: '2026-03-10', guests: 2, addons: { extraTowels: 1, parking: true }, promo: null });
+cases.push({ checkin: '2026-03-10', checkout: '2026-03-08', guests: 2, addons: { extraTowels: 0, parking: false }, promo: null });
 
 describe('calc() matches the legacy script', () => {
   it(`covers ${cases.length} cases`, () => {
@@ -87,10 +88,10 @@ describe('availability helpers match the legacy script', () => {
 
 describe('payload keeps the legacy field names', () => {
   it('has the exact keys the Worker and Formspree expect', () => {
-    const q = calc({ checkin: '2026-03-06', checkout: '2026-03-08', guests: 3, addons: { towels: true, parking: false }, promo: { code: 'X', percent: 10 } });
-    const p = bookingPayload({ name: 'A', email: 'a@b.co', phone: '0917', fbName: 'A', checkin: '2026-03-06', checkout: '2026-03-08', guests: 3, addons: { towels: true, parking: false }, payMethod: 'gcash', refNo: '1' }, q);
+    const q = calc({ checkin: '2026-03-06', checkout: '2026-03-08', guests: 3, addons: { extraTowels: 1, parking: false }, promo: { code: 'X', percent: 10 } });
+    const p = bookingPayload({ name: 'A', email: 'a@b.co', phone: '0917', fbName: 'A', checkin: '2026-03-06', checkout: '2026-03-08', guests: 3, addons: { extraTowels: 1, parking: false }, payMethod: 'gcash', refNo: '1' }, q);
     expect(Object.keys(p)).toEqual([
-      'name', 'email', 'phone', 'facebook_name', 'checkin', 'checkout', 'nights', 'guests', 'towels', 'parking',
+      'name', 'email', 'phone', 'facebook_name', 'checkin', 'checkout', 'nights', 'guests', 'towels', 'extra_towels', 'parking',
       'promo_code', 'promo_discount', 'total', 'total_raw', 'deposit_paid', 'balance_due_at_checkin', 'payment_method', 'gcash_reference',
     ]);
     expect(p.total_raw).toBe(q.total);

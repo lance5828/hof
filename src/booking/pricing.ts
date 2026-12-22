@@ -8,7 +8,8 @@ export const RATE_WEEKDAY = 2200;
 export const RATE_WEEKEND = 2500; // Friday and Saturday nights
 export const MULTI_NIGHT_DISCOUNT = 100; // per night, stays of 2+ nights
 export const EXTRA_GUEST_RATE = 200; // per guest above 2, per night
-export const TOWELS_FLAT = 50;
+export const EXTRA_TOWEL = 50; // each, per stay; the first two towels are free
+export const MAX_EXTRA_TOWELS = 10; // form limit, the Worker uses the same one
 export const PARKING_PER_NIGHT = 500;
 
 export type Promo = { code: string; percent: number };
@@ -18,7 +19,7 @@ export type BookingInput = {
   checkin: string;
   checkout: string;
   guests: number;
-  addons: { towels: boolean; parking: boolean };
+  addons: { extraTowels: number; parking: boolean };
   promo: Promo | null;
 };
 
@@ -134,7 +135,7 @@ export function calc(input: BookingInput): Quote {
   }
   const discount = nights > 1 ? MULTI_NIGHT_DISCOUNT * nights : 0;
   const extraGuest = Math.max(0, guests - 2) * EXTRA_GUEST_RATE * nights;
-  const towels = input.addons.towels ? TOWELS_FLAT : 0;
+  const towels = input.addons.extraTowels * EXTRA_TOWEL;
   const parking = input.addons.parking ? PARKING_PER_NIGHT * nights : 0;
   let total = room - discount + extraGuest + towels + parking;
 
@@ -162,7 +163,7 @@ export function priceRows(c: Quote, guests: number): PriceRow[] {
   if (c.extraGuest > 0) {
     rows.push({ label: `Extra guests · ${Math.max(0, guests - 2)} × ${c.nights}${nightsWord}`, value: '+' + peso(c.extraGuest) });
   }
-  if (c.towels > 0) rows.push({ label: 'Towels', value: '+' + peso(c.towels) });
+  if (c.towels > 0) rows.push({ label: `Extra towels · ${c.towels / EXTRA_TOWEL}`, value: '+' + peso(c.towels) });
   if (c.parking > 0) rows.push({ label: `Basement parking · ${c.nights}${nightsWord}`, value: '+' + peso(c.parking) });
   if (c.promoDiscount > 0) {
     rows.push({ label: `Promo · ${c.promoCode} (${c.promoPercent}% off)`, value: '−' + peso(c.promoDiscount), tone: 'accent' });
@@ -173,9 +174,9 @@ export function priceRows(c: Quote, guests: number): PriceRow[] {
   return rows;
 }
 
-/** The payload sent to Formspree and the Telegram Worker. Field names must not change. */
+/** The payload sent to Formspree and the Telegram Worker. Existing field names must not change. */
 export function bookingPayload(
-  s: { name: string; email: string; phone: string; fbName: string; checkin: string; checkout: string; guests: number; addons: { towels: boolean; parking: boolean }; payMethod: string; refNo: string },
+  s: { name: string; email: string; phone: string; fbName: string; checkin: string; checkout: string; guests: number; addons: { extraTowels: number; parking: boolean }; payMethod: string; refNo: string },
   c: Quote,
 ) {
   return {
@@ -187,7 +188,8 @@ export function bookingPayload(
     checkout: s.checkout,
     nights: c.nights,
     guests: s.guests,
-    towels: s.addons.towels ? 'yes' : 'no',
+    towels: s.addons.extraTowels > 0 ? 'yes' : 'no',
+    extra_towels: s.addons.extraTowels,
     parking: s.addons.parking ? 'yes' : 'no',
     promo_code: c.promoCode || 'none',
     promo_discount: c.promoDiscount > 0 ? peso(c.promoDiscount) : 'none',

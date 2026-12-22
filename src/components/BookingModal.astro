@@ -57,7 +57,14 @@ import { site } from '../data/site';
       <fieldset class="bk__field" style="border:0;padding:0;margin-top:20px">
         <legend class="bk__label">Add-ons <span>· optional</span></legend>
         <div class="bk__addons">
-          <label class="bk__addon"><span>Towels<small>₱{site.prices.towels} flat</small></span><input type="checkbox" id="bk-towels" /></label>
+          <div class="bk__addon bk__addon--count">
+            <span id="bk-towels-label">Extra towels<small>₱{site.prices.towel} each, two are free</small></span>
+            <div class="bk__stepper" role="group" aria-labelledby="bk-towels-label">
+              <button type="button" id="bk-towels-minus" aria-label="One extra towel fewer">−</button>
+              <output id="bk-towels" aria-live="polite">0</output>
+              <button type="button" id="bk-towels-plus" aria-label="One more extra towel">+</button>
+            </div>
+          </div>
           <label class="bk__addon"><span>Basement parking<small id="bk-parking-hint">₱{site.prices.parking} / night</small></span><input type="checkbox" id="bk-parking" /></label>
           <p>Or skip the reservation and use the hourly lot by the clubhouse. <a class="text-link" href="/suite/#prices">Rates</a></p>
         </div>

@@ -101,9 +101,11 @@ const heroPreload = await getImage({ src: balcony, widths: [640, 960, 1200], siz
         <dl class="prices">
           <dt>Extra guest, above 2 (up to 4)</dt><dd>{peso(p.extraGuest)} a night</dd>
           <dt>Basement parking</dt><dd>{peso(p.parking)} a night</dd>
-          <dt>Towels</dt><dd>{peso(p.towels)} flat</dd>
+          <dt>Extra towel (two are free)</dt><dd>{peso(p.towel)} each</dd>
+          <dt>Pool, per person</dt><dd>{peso(p.pool)}, or {peso(p.poolHoliday)} on holidays</dd>
         </dl>
-        <p class="muted" style="margin-top:18px;font-size:0.9375rem">{parkingNote}</p>
+        <p class="muted" style="margin-top:18px;font-size:0.9375rem">The pool fee is not part of the booking total. The indoor pool is closed on Thursdays.</p>
+        <p class="muted" style="margin-top:10px;font-size:0.9375rem">{parkingNote}</p>
         <button type="button" class="btn" style="margin-top:28px" data-book>Check dates and book</button>
       </div>
     </div>
