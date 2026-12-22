@@ -36,7 +36,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TEST_ALERT: ${{ github.event.inputs.test_alert }}
-        run: node .github/scripts/sync-calendar.js
+        run: node .github/scripts/sync-calendar.cjs
 
       - name: Commit updated calendar if changed
         id: commit
