@@ -17,7 +17,7 @@ export const site = {
   facebookLabel: 'facebook.com/homeoffrance',
   directions:
     'https://www.google.com/maps/search/?api=1&query=Home+of+France+Staycation+-+SMDC+Wind+Residences%2C+Tagaytay+City%2C+Cavite%2C+Philippines',
-  prices: { weekday: 2200, weekend: 2500, deposit: 1000, extraGuest: 200, towel: 50, parking: 500, pool: 150, poolHoliday: 300 },
+  prices: { weekday: 2200, weekend: 2500, holiday: 2900, peak: 3600, deposit: 1000, extraGuest: 200, towel: 50, parking: 500, pool: 150, poolHoliday: 300 },
   guests: { base: 2, max: 4 },
   checkIn: '2:00 PM',
   checkOut: '12:00 PM',

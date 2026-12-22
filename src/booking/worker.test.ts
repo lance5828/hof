@@ -41,6 +41,20 @@ describe('the Worker and the form agree on the price', () => {
       }
     }
   });
+  it('on holiday and peak nights', async () => {
+    for (const checkin of ['2026-12-30', '2027-02-12', '2027-03-23', '2027-12-22', '2027-12-31']) {
+      for (const nights of [1, 4, 11]) {
+        const s = {
+          name: 'Test Guest', email: 'guest@example.com', phone: '09170000000', fbName: 'Test', checkin, checkout: addDays(checkin, nights),
+          guests: 3, addons: { extraTowels: 0, parking: false }, payMethod: 'gcash', refNo: '1',
+        };
+        const q = calc({ ...s, promo: null });
+        const { alert } = await send(bookingPayload(s, q) as Record<string, unknown>);
+        expect(alert, checkin + ' ' + nights).not.toContain('PRICE MISMATCH');
+        expect(alert).toContain('Total: ' + peso(q.total));
+      }
+    }
+  });
   it('charges ₱50 for each extra towel and names the count for the guest', async () => {
     expect(booking(3).q.total - booking(0).q.total).toBe(150);
     expect((await send(booking(3).data)).guest).toContain('3 extra towels');

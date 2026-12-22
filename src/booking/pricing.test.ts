@@ -35,7 +35,7 @@ const rowsToText = (html: string) =>
   [...html.matchAll(/<span>(.*?)<\/span><span>(.*?)<\/span>/g)].map((m) => `${m[1] === 'Towels' ? 'Extra towels · 1' : m[1]}|${m[2]}`);
 
 // Cases: weekday/weekend boundaries, 1 to 9 nights, guests 1 to 4, add-ons, promos.
-const starts = ['2026-01-05', '2026-01-08', '2026-01-09', '2026-01-10', '2026-12-24', '2026-12-30', '2027-02-26'];
+const starts = ['2026-01-05', '2026-01-08', '2026-01-09', '2026-01-10', '2028-02-27', '2029-12-28', '2027-02-26'];
 const cases: BookingInput[] = [];
 for (const checkin of starts) {
   for (const nights of [1, 2, 3, 6, 9]) {

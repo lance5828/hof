@@ -12,6 +12,21 @@ export const EXTRA_TOWEL = 50; // each, per stay; the first two towels are free
 export const MAX_EXTRA_TOWELS = 10; // form limit, the Worker uses the same one
 export const PARKING_PER_NIGHT = 500;
 
+// Holiday and peak nights, named by check-in date. They have a fixed rate, whatever the weekday,
+// and no multi-night discount. The Worker has its own copy: change both. Add 2028 dates when
+// the 2028 holidays are proclaimed.
+export const RATE_HOLIDAY = 2900;
+export const RATE_PEAK = 3600;
+export const HOLIDAY_NIGHTS = [
+  '2026-12-30',
+  '2027-02-13', '2027-03-24', '2027-03-25', '2027-04-08', '2027-04-09', '2027-04-10',
+  '2027-08-28', '2027-08-29', '2027-10-29', '2027-10-30', '2027-10-31', '2027-11-01',
+  '2027-12-26', '2027-12-27', '2027-12-28', '2027-12-29', '2028-01-01',
+];
+export const PEAK_NIGHTS = [
+  '2027-03-26', '2027-03-27', '2027-12-23', '2027-12-24', '2027-12-25', '2027-12-30', '2027-12-31',
+];
+
 export type Promo = { code: string; percent: number };
 export type BlockedRange = { start: string; end: string; source?: string }; // end = checkout day, exclusive
 
@@ -38,6 +53,7 @@ export type Quote = {
   balance: number;
   valid: boolean;
   guests?: number;
+  holidayRate?: boolean; // only set when a night uses the holiday or peak rate
 };
 
 export function peso(n: number) {
@@ -127,13 +143,17 @@ export function calc(input: BookingInput): Quote {
 
   const guests = input.guests;
   let room = 0;
+  let specialNights = 0;
   for (let i = 0; i < nights; i++) {
     const d = new Date(a);
     d.setDate(a.getDate() + i);
     const day = d.getDay(); // 5 = Fri, 6 = Sat
-    room += day === 5 || day === 6 ? RATE_WEEKEND : RATE_WEEKDAY;
+    const date = toLocalDateStr(d);
+    const special = PEAK_NIGHTS.includes(date) ? RATE_PEAK : HOLIDAY_NIGHTS.includes(date) ? RATE_HOLIDAY : 0;
+    if (special) specialNights++;
+    room += special || (day === 5 || day === 6 ? RATE_WEEKEND : RATE_WEEKDAY);
   }
-  const discount = nights > 1 ? MULTI_NIGHT_DISCOUNT * nights : 0;
+  const discount = nights > 1 ? MULTI_NIGHT_DISCOUNT * (nights - specialNights) : 0;
   const extraGuest = Math.max(0, guests - 2) * EXTRA_GUEST_RATE * nights;
   const towels = input.addons.extraTowels * EXTRA_TOWEL;
   const parking = input.addons.parking ? PARKING_PER_NIGHT * nights : 0;
@@ -149,6 +169,7 @@ export function calc(input: BookingInput): Quote {
     nights, room, discount, extraGuest, towels, parking,
     promoCode: promo ? promo.code : '', promoPercent: promo ? promo.percent : 0, promoDiscount,
     total, deposit, balance, valid: true, guests,
+    ...(specialNights ? { holidayRate: true } : {}),
   };
 }
 
@@ -158,7 +179,7 @@ export type PriceRow = { label: string; value: string; tone?: 'accent' | 'total'
 export function priceRows(c: Quote, guests: number): PriceRow[] {
   if (!c.valid) return [];
   const nightsWord = c.nights > 1 ? ' nights' : ' night';
-  const rows: PriceRow[] = [{ label: `Room · ${c.nights}${nightsWord}`, value: peso(c.room) }];
+  const rows: PriceRow[] = [{ label: `Room · ${c.nights}${nightsWord}${c.holidayRate ? ' (holiday rate)' : ''}`, value: peso(c.room) }];
   if (c.discount > 0) rows.push({ label: 'Multi-night discount', value: '−' + peso(c.discount), tone: 'accent' });
   if (c.extraGuest > 0) {
     rows.push({ label: `Extra guests · ${Math.max(0, guests - 2)} × ${c.nights}${nightsWord}`, value: '+' + peso(c.extraGuest) });
