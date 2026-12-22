@@ -12,10 +12,14 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   sync:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
 
@@ -35,10 +39,11 @@ jobs:
         run: node .github/scripts/sync-calendar.js
 
       - name: Commit updated calendar if changed
+        id: commit
         run: |
           git config user.name "calendar-sync-bot"
           git config user.email "actions@github.com"
-          git add data/synced-blocks.json
+          git add public/data/synced-blocks.json
           git diff --staged --quiet && exit 0
 
           # synced-blocks.json is fully regenerated each run (not a patch), so if the
@@ -49,12 +54,19 @@ jobs:
           for i in 1 2 3 4 5; do
             git commit -m "Sync booking calendar"
             if git push; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             echo "Push rejected, retrying (attempt $i)…"
             git fetch origin main
             git reset --soft origin/main
-            git add data/synced-blocks.json
+            git add public/data/synced-blocks.json
           done
           echo "Failed to push after retries."
           exit 1
+
+  # The site is built at deploy time, so publish the new calendar.
+  deploy:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    uses: ./.github/workflows/deploy.yml

@@ -1,6 +1,6 @@
 // Fetches iCal feeds from Airbnb/Booking.com/Agoda plus a manually-managed Google
 // Calendar (for Messenger/walk-in bookings), extracts booked date ranges, and writes
-// them to data/synced-blocks.json. Run by .github/workflows/sync-calendar.yml on a
+// them to public/data/synced-blocks.json. Run by .github/workflows/sync-calendar.yml on a
 // schedule — no dependencies needed.
 //
 // It also compares each run with the previous one and sends a Telegram alert when
@@ -32,7 +32,7 @@ const DASHBOARD_LINKS = {
   'Agoda': 'https://ycs.agoda.com'
 };
 
-const OUT_PATH = path.join(__dirname, '..', '..', 'data', 'synced-blocks.json');
+const OUT_PATH = path.join(__dirname, '..', '..', 'public', 'data', 'synced-blocks.json');
 
 // ===== iCal parsing =====
 

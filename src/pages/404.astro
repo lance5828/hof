@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base page="404" bands={[]} title="Lost in the clouds" description="This page isn't up here. Head back down to the suite.">
+  <section class="band lost" id="top" data-band="Lost" data-tone="light" aria-labelledby="lost-title">
+    <div class="lost__still" aria-hidden="true"></div>
+    <canvas class="lost__fog" data-fog data-density="1.6" aria-hidden="true"></canvas>
+    <div class="grid" style="position:relative">
+      <div class="lost__content">
+        <h1 class="t-xl" id="lost-title" data-reveal="lines" data-intro><span>Lost in</span> <span>the clouds.</span></h1>
+        <p data-reveal data-intro style="--d:0.2s">This page isn't up here. The suite is a little further down.</p>
+        <div class="lost__actions" data-reveal data-intro style="--d:0.3s">
+          <a class="btn" href="/">Back down to the suite</a>
+          <button type="button" class="draw" data-book>Book your stay <span class="arrow" aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
