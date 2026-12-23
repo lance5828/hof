@@ -42,7 +42,7 @@ describe('the Worker and the form agree on the price', () => {
     }
   });
   it('on holiday and peak nights', async () => {
-    for (const checkin of ['2026-12-24', '2026-12-30', '2027-02-12', '2027-03-23', '2027-12-22', '2027-12-31']) {
+    for (const checkin of ['2026-12-24', '2026-12-30', '2026-12-31', '2027-02-12', '2027-03-23', '2027-12-22', '2027-12-31']) {
       for (const nights of [1, 4, 11]) {
         const s = {
           name: 'Test Guest', email: 'guest@example.com', phone: '09170000000', fbName: 'Test', checkin, checkout: addDays(checkin, nights),
